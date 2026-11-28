@@ -468,6 +468,22 @@ header.top #install{background:#FFFFFF;color:var(--band);border-color:#FFFFFF}
 .rscale button.r8{border:2px solid hsl(26 70% 45% / .45)}.rscale button.r8[aria-pressed="true"]{background:hsl(26 72% 46%);border-color:hsl(26 72% 46%);color:#fff}
 .rscale button.r9{border:2px solid hsl(13 70% 45% / .45)}.rscale button.r9[aria-pressed="true"]{background:hsl(13 72% 46%);border-color:hsl(13 72% 46%);color:#fff}
 .rscale button.r10{border:2px solid hsl(0 70% 45% / .45)}.rscale button.r10[aria-pressed="true"]{background:hsl(0 72% 46%);border-color:hsl(0 72% 46%);color:#fff}
+
+/* Pizarra de hockey */
+.piz{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.pzgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border:2px solid var(--line);border-radius:var(--r-lg);padding:14px;background:var(--sunk)}
+@media (max-width:860px){.pzgrid{grid-template-columns:1fr;padding:10px}}
+.pzc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pzhead b{font-family:var(--display);font-size:1.15rem}
+.pztools{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pzb{font:600 .82rem var(--body);padding:6px 8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer;min-height:32px}
+.pzb[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.pzcols{display:inline-flex;gap:4px;margin:0 4px}
+.pzcol{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.pzcol[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+.pzcv{width:100%;height:auto;aspect-ratio:1000/620;border-radius:6px;touch-action:none;cursor:crosshair;display:block}
+.pztxt{display:grid;gap:8px}
+.pztxt textarea{min-height:0}
 /* Ingreso */
 .login{max-width:380px}
 #notice:has(.login){align-items:stretch;max-width:460px;padding:28px}
@@ -828,6 +844,122 @@ function exList(x,b,dis,one){
 }
 function mini(x,f,label,dis){return '<label class="mini">'+label+' <input type="text" id="x-'+x.id+'-'+f+'" data-sf="'+f+'" value="'+esc(x[f]||"")+'"'+dis+'></label>';}
 function srow(lab,body){return '<div class="srow"><div class="slab">'+lab+'</div><div class="sbody">'+body+'</div></div>';}
+/* Pizarra de hockey: 4 canchas por sesión para los técnicos */
+var PZ={},PZopen={},pzT={};
+var PZW=1000,PZH=620,PZM=24;
+var PZCOL=[["#FFFFFF","Blanco"],["#FFD43B","Amarillo"],["#1D4FD8","Azul"],["#E03131","Rojo"],["#111111","Negro"]];
+var PZTOOLS=[["p","Trazo","✏️"],["a","Flecha","➜"],["j","Jugadora","🔵"],["r","Rival","🔴"],["k","Cono","🔺"],["b","Bocha","⚪"]];
+function pzKey(sid){return sel.c+"_"+sel.w+"_"+sid;}
+function pzEmpty(){var c=[];for(var i=0;i<4;i++)c.push({d:[],obj:"",mat:"",ej:""});return {canchas:c};}
+function pzHtml(sid,dis){
+  var k=pzKey(sid),open=!!PZopen[k];
+  var h='<div class="piz" data-pz="'+esc(sid)+'"><div class="row"><button type="button" class="b'+(open?'':' pri')+'" data-pzt="1" aria-expanded="'+open+'">'+(open?'Cerrar pizarra':'Abrir pizarra de hockey (4 canchas)')+'</button><span class="small muted" data-pzmsg></span></div>';
+  if(open)h+='<div class="pzgrid" data-pzgrid>'+(PZ[k]?pzCanchas(k,dis):'<p class="muted">Cargando…</p>')+'</div>';
+  return h+'</div>';
+}
+function pzCanchas(k,dis){
+  var d=PZ[k],h="";
+  d.canchas.forEach(function(c,i){
+    var id="pz-"+k.replace(/[^a-z0-9_]/gi,"")+"-"+i;
+    h+='<div class="pzc" data-pzi="'+i+'"><div class="pzhead"><b>Ejercicio '+(i+1)+'</b></div>';
+    if(!dis){
+      h+='<div class="pztools" role="toolbar" aria-label="Herramientas de dibujo del ejercicio '+(i+1)+'">';
+      PZTOOLS.forEach(function(t,j){h+='<button type="button" class="pzb" data-tool="'+t[0]+'" aria-pressed="'+(j===0)+'" title="'+t[1]+'"><span aria-hidden="true">'+t[2]+'</span> '+t[1]+'</button>';});
+      h+='<span class="pzcols" role="group" aria-label="Color del trazo">';
+      PZCOL.forEach(function(c,j){h+='<button type="button" class="pzcol" data-col="'+c[0]+'" aria-pressed="'+(j===0)+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'"></button>';});
+      h+='</span><button type="button" class="pzb" data-pzundo="1">↶ Deshacer</button><button type="button" class="pzb" data-pzclear="1">Borrar todo</button></div>';
+    }
+    h+='<canvas class="pzcv" width="'+PZW+'" height="'+PZH+'" role="img" aria-label="Cancha de hockey del ejercicio '+(i+1)+'"></canvas>';
+    h+='<div class="pztxt"><label class="f"><span>Objetivo</span><textarea id="'+id+'-obj" data-pzf="obj" rows="2"'+dis+'>'+esc(c.obj||"")+'</textarea></label>'+
+       '<label class="f"><span>Materiales</span><textarea id="'+id+'-mat" data-pzf="mat" rows="2" placeholder="Conos, bochas, petos, arcos…"'+dis+'>'+esc(c.mat||"")+'</textarea></label>'+
+       '<label class="f"><span>Ejercicio</span><textarea id="'+id+'-ej" data-pzf="ej" rows="4" placeholder="Cómo se juega, reglas, tiempos, rotaciones…"'+dis+'>'+esc(c.ej||"")+'</textarea></label></div></div>';
+  });
+  return h;
+}
+function pzField(g){
+  var W=PZW,H=PZH,m=PZM,sx=(W-2*m)/91.4,sy=(H-2*m)/55,X=function(x){return m+x*sx;},Y=function(y){return m+y*sy;};
+  g.fillStyle="#2F8F5B";g.fillRect(0,0,W,H);
+  for(var i=0;i<10;i++){if(i%2){g.fillStyle="rgba(255,255,255,.035)";g.fillRect(m+i*(W-2*m)/10,m,(W-2*m)/10,H-2*m);}}
+  g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=3;g.setLineDash([]);
+  g.strokeRect(X(0),Y(0),91.4*sx,55*sy);
+  [[45.7],[22.9],[68.5]].forEach(function(v){g.beginPath();g.moveTo(X(v[0]),Y(0));g.lineTo(X(v[0]),Y(55));g.stroke();});
+  var D=function(){
+    var p1=25.67,p2=29.33;
+    [14.63,19.63].forEach(function(R,ri){
+      g.setLineDash(ri?[10,10]:[]);g.beginPath();
+      g.ellipse(X(0),Y(p1),R*sx,R*sy,0,-Math.PI/2,0,false);
+      g.lineTo(X(R),Y(p2));
+      g.ellipse(X(0),Y(p2),R*sx,R*sy,0,0,Math.PI/2,false);
+      g.stroke();
+    });
+    g.setLineDash([]);g.fillStyle="#FFFFFF";g.beginPath();g.arc(X(6.475),Y(27.5),4,0,Math.PI*2);g.fill();
+    g.lineWidth=4;g.strokeRect(X(0)-1.2*sx,Y(p1),1.2*sx,(p2-p1)*sy);g.lineWidth=3;
+  };
+  D();g.save();g.translate(W,0);g.scale(-1,1);D();g.restore();
+}
+function pzDrawItem(g,it){
+  g.setLineDash([]);
+  if(it.t==="p"){var p=it.pts;if(p.length<4)return;g.strokeStyle=it.c;g.lineWidth=7;g.lineCap="round";g.lineJoin="round";g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();}
+  else if(it.t==="a"){var a=it.pts,ang=Math.atan2(a[3]-a[1],a[2]-a[0]),L=32;g.strokeStyle=it.c;g.fillStyle=it.c;g.lineWidth=7;g.lineCap="round";
+    if(it.dash)g.setLineDash([14,10]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(a[2]-Math.cos(ang)*L*.6,a[3]-Math.sin(ang)*L*.6);g.stroke();g.setLineDash([]);
+    g.beginPath();g.moveTo(a[2],a[3]);g.lineTo(a[2]-L*Math.cos(ang-.45),a[3]-L*Math.sin(ang-.45));g.lineTo(a[2]-L*Math.cos(ang+.45),a[3]-L*Math.sin(ang+.45));g.closePath();g.fill();}
+  else if(it.t==="j"||it.t==="r"){g.fillStyle=it.t==="j"?"#1D4FD8":"#E03131";g.strokeStyle="#FFFFFF";g.lineWidth=4;g.beginPath();g.arc(it.x,it.y,22,0,Math.PI*2);g.fill();g.stroke();
+    if(it.n){g.fillStyle="#FFFFFF";g.font="bold 24px Barlow, Arial, sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(String(it.n),it.x,it.y+1);}}
+  else if(it.t==="k"){g.fillStyle="#FF8A00";g.strokeStyle="#7A3E00";g.lineWidth=2;g.beginPath();g.moveTo(it.x,it.y-20);g.lineTo(it.x+17,it.y+14);g.lineTo(it.x-17,it.y+14);g.closePath();g.fill();g.stroke();}
+  else if(it.t==="b"){g.fillStyle="#FFFFFF";g.strokeStyle="#333";g.lineWidth=2;g.beginPath();g.arc(it.x,it.y,10,0,Math.PI*2);g.fill();g.stroke();}
+}
+function pzRender(cv,c,tmp){var g=cv.getContext("2d");pzField(g);(c.d||[]).forEach(function(it){pzDrawItem(g,it);});if(tmp)pzDrawItem(g,tmp);}
+function pzMount(box){
+  var sid=box.dataset.pz,k=pzKey(sid),d=PZ[k];if(!d)return;
+  [].forEach.call(box.querySelectorAll(".pzc"),function(card){
+    var i=+card.dataset.pzi,c=d.canchas[i],cv=card.querySelector("canvas");pzRender(cv,c);
+    if(!canWrite)return;
+    var st={tool:"p",col:"#FFFFFF",cur:null};
+    card.addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b)return;
+      if(b.dataset.tool){st.tool=b.dataset.tool;[].forEach.call(card.querySelectorAll("[data-tool]"),function(x){x.setAttribute("aria-pressed",String(x===b));});}
+      else if(b.dataset.col){st.col=b.dataset.col;[].forEach.call(card.querySelectorAll("[data-col]"),function(x){x.setAttribute("aria-pressed",String(x===b));});}
+      else if(b.dataset.pzundo){c.d.pop();pzRender(cv,c);pzSave(k,box);}
+      else if(b.dataset.pzclear){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro? Borrar todo";return;}c.d=[];b.dataset.armed="";b.textContent="Borrar todo";pzRender(cv,c);pzSave(k,box);}
+    });
+    card.addEventListener("input",function(e){var f=e.target.dataset.pzf;if(!f)return;c[f]=e.target.value;pzSave(k,box);});
+    var pos=function(e){var r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*PZW),Math.round((e.clientY-r.top)/r.height*PZH)];};
+    cv.addEventListener("pointerdown",function(e){
+      e.preventDefault();var p=pos(e);
+      if(st.tool==="p"){st.cur={t:"p",c:st.col,pts:[p[0],p[1]]};cv.setPointerCapture(e.pointerId);}
+      else if(st.tool==="a"){st.cur={t:"a",c:st.col,pts:[p[0],p[1],p[0],p[1]]};cv.setPointerCapture(e.pointerId);}
+      else{var it={t:st.tool,x:p[0],y:p[1]};if(st.tool==="j"||st.tool==="r"){it.n=c.d.filter(function(x){return x.t===st.tool;}).length+1;}c.d.push(it);pzRender(cv,c);pzSave(k,box);}
+    });
+    cv.addEventListener("pointermove",function(e){
+      if(!st.cur)return;var p=pos(e),q=st.cur.pts;
+      if(st.cur.t==="p"){var lx=q[q.length-2],ly=q[q.length-1];if(Math.abs(p[0]-lx)+Math.abs(p[1]-ly)>=6){q.push(p[0],p[1]);}}
+      else{q[2]=p[0];q[3]=p[1];}
+      pzRender(cv,c,st.cur);
+    });
+    var end=function(){if(!st.cur)return;var cu=st.cur;st.cur=null;
+      var ok=cu.t==="p"?cu.pts.length>=4:Math.abs(cu.pts[2]-cu.pts[0])+Math.abs(cu.pts[3]-cu.pts[1])>15;
+      if(ok){c.d.push(cu);pzSave(k,box);}pzRender(cv,c);};
+    cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+  });
+}
+function pzSave(k,box){
+  clearTimeout(pzT[k]);var m=box.querySelector("[data-pzmsg]");if(m)m.textContent="Guardando…";
+  pzT[k]=setTimeout(function(){
+    var d=PZ[k];d.upd=Date.now();
+    db.doc("tactica/"+k).set(clone(d)).then(function(){var m2=box.querySelector("[data-pzmsg]");if(m2)m2.textContent="Guardado";},function(){var m2=box.querySelector("[data-pzmsg]");if(m2)m2.textContent="No se pudo guardar. Revisá la conexión.";});
+  },900);
+}
+function pzLoad(box){
+  var sid=box.dataset.pz,k=pzKey(sid);
+  if(PZ[k]){pzMount(box);return;}
+  db.doc("tactica/"+k).get().then(function(sn){
+    var d=sn.exists?sn.data():pzEmpty();if(!Array.isArray(d.canchas)||d.canchas.length<4)d=pzEmpty();PZ[k]=d;
+  },function(){PZ[k]=pzEmpty();}).then(function(){
+    var nb=document.querySelector('.piz[data-pz="'+sid+'"]');if(!nb||!PZopen[k])return;
+    var gr=nb.querySelector("[data-pzgrid]");if(gr){gr.innerHTML=pzCanchas(k,canWrite?"":" disabled");pzMount(nb);}
+  });
+}
+function pzMountAll(){[].forEach.call(document.querySelectorAll("#sec-editor .piz"),function(b){if(PZopen[pzKey(b.dataset.pz)])pzLoad(b);});}
 function sessHtml(x,n,wi,w,dis){
   var id=esc(x.id),g=Array.isArray(x.g)?x.g:[];
   var h='<div class="sx" data-s="'+id+'"><div class="shead">Sesión '+n+' · Temporada '+esc(S.config.club||"")+'</div>';
@@ -840,7 +972,7 @@ function sessHtml(x,n,wi,w,dis){
     '<div class="circs"><div class="circ"><div class="chead"><b>Circuito 1</b>'+mini(x,"c1S","Vueltas",dis)+'</div>'+exList(x,"c1",dis,true)+'</div>'+
     '<div class="circ"><div class="chead"><b>Circuito 2</b>'+mini(x,"c2S","Vueltas",dis)+'</div>'+exList(x,"c2",dis,true)+'</div></div>');
   h+='<div class="sbreak">Hidratación + preparación técnica: canilleras, bucal, botines, palo</div>';
-  h+=srow('Técnico','<textarea id="x-'+id+'-tec" data-sf="tec" placeholder="Ejercicios, reducidos y tareas por grupo" aria-label="Técnico"'+dis+'>'+esc(x.tec||"")+'</textarea>');
+  h+=srow('Técnico','<textarea id="x-'+id+'-tec" data-sf="tec" placeholder="Ejercicios, reducidos y tareas por grupo" aria-label="Técnico"'+dis+'>'+esc(x.tec||"")+'</textarea>'+pzHtml(x.id,dis));
   h+='<div class="sbreak">Hidratación + cambio de calzado</div>';
   var gh='<div class="grps">';
   for(var i=0;i<5;i++)gh+='<label class="f"><span>G'+(i+1)+'</span><input type="text" id="x-'+id+'-g'+i+'" data-g="'+i+'" value="'+esc(g[i]||"")+'" placeholder="Metros"'+dis+'></label>';
@@ -936,6 +1068,7 @@ function renderEditor(){
   h+='</div>';
   el.innerHTML=h;
   renderProg();
+  pzMountAll();
 }
 function renderSettings(){
   var el=$("#sec-settings"),c=S.config,dis=canWrite?"":" disabled";
@@ -1221,6 +1354,7 @@ $("#gridwrap").addEventListener("click",function(e){
 });
 $("#sec-editor").addEventListener("input",function(e){
   if(!canWrite||!sel.c||!sel.w)return;
+  if(e.target.closest(".piz"))return;
   var t=e.target,w=ensureW(sel.c,sel.w);
   if(t.id==="f-focus"){w.focus=t.value;dirty("cat:"+sel.c);return;}
   var box=t.closest("[data-s]");if(!box)return;
@@ -1246,6 +1380,8 @@ $("#sec-editor").addEventListener("change",function(e){
 });
 $("#sec-editor").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.pzt){var pb=b.closest(".piz"),pk=pzKey(pb.dataset.pz);PZopen[pk]=!PZopen[pk];var tmp=document.createElement("div");tmp.innerHTML=pzHtml(pb.dataset.pz,canWrite?"":" disabled");var nb=tmp.firstChild;pb.replaceWith(nb);if(PZopen[pk])pzLoad(nb);var nt=nb.querySelector("[data-pzt]");if(nt)nt.focus();return;}
+  if(b.closest(".piz"))return;
   var ws=weeks(),wi=-1;ws.forEach(function(w,i){if(w.key===sel.w)wi=i;});
   if(b.dataset.load){
     if(!canWrite)return;
