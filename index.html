@@ -580,7 +580,7 @@ var FIREBASE_CONFIG = {
 var DAYS=[["lun","Lunes"],["mar","Martes"],["mie","Miércoles"],["jue","Jueves"],["vie","Viernes"],["sab","Sábado"]];
 var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 var LOADTXT=["Sin definir","Muy liviana","Liviana","Media","Alta","Muy alta"];
-var db=null,canWrite=true,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
+var db=null,canWrite=true,isTec=false,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
 var timers={},busy={},again={},hadErr=false,edMsg="";
 var pendingImport=null,impMsg="",mailMsg="",me="";
 var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","planificacion","ajustes"];
@@ -616,6 +616,7 @@ function todayIdx(ws){
 function setStatus(){
   var el=$("#status");el.classList.remove("err");
   if(!db){el.textContent="Sin conexión a los datos";return;}
+  if(isTec){el.textContent=pzBusy?"Guardando…":"Profe · edita la parte técnica";return;}
   if(!canWrite){el.textContent="Solo lectura";return;}
   if(hadErr){el.textContent="No se pudo guardar";el.classList.add("err");return;}
   var pend=Object.keys(timers).some(function(k){return timers[k];})||Object.keys(busy).some(function(k){return busy[k];});
@@ -935,7 +936,7 @@ function pzMount(box){
   var sid=box.dataset.pz,k=pzKey(sid),d=PZ[k];if(!d)return;
   [].forEach.call(box.querySelectorAll(".pzc"),function(card){
     var i=+card.dataset.pzi,c=d.canchas[i],cv=card.querySelector("canvas");pzRender(cv,c);
-    if(!canWrite)return;
+    if(!canWrite&&!isTec)return;
     var st={tool:"p",col:"#FFFFFF",eq:PZEQ[0][0],cur:null};
     card.addEventListener("click",function(e){
       var b=e.target.closest("button");if(!b)return;
@@ -982,14 +983,38 @@ function pzSave(k,box){
 function pzLoad(box){
   var sid=box.dataset.pz,k=pzKey(sid);
   if(PZ[k]){pzMount(box);return;}
-  db.doc("tactica/"+k).get().then(function(sn){
-    var d=sn.exists?sn.data():pzEmpty();if(!Array.isArray(d.canchas)||d.canchas.length<4)d=pzEmpty();PZ[k]=d;
-  },function(){PZ[k]=pzEmpty();}).then(function(){
+  pzData(k).then(function(d){if(!d)PZ[k]=pzEmpty();}).then(function(){
     var nb=document.querySelector('.piz[data-pz="'+sid+'"]');if(!nb||!PZopen[k])return;
-    var gr=nb.querySelector("[data-pzgrid]");if(gr){gr.innerHTML=pzCanchas(k,canWrite?"":" disabled");pzMount(nb);}
+    var gr=nb.querySelector("[data-pzgrid]");if(gr){gr.innerHTML=pzCanchas(k,(canWrite||isTec)?"":" disabled");pzMount(nb);}
   });
 }
-function pzMountAll(){[].forEach.call(document.querySelectorAll("#sec-editor .piz"),function(b){if(PZopen[pzKey(b.dataset.pz)])pzLoad(b);});}
+var pzBusy=false,pzTecT={};
+function pzData(k){
+  if(PZ[k])return Promise.resolve(PZ[k]);
+  return db.doc("tactica/"+k).get().then(function(sn){var d=sn.exists?sn.data():pzEmpty();if(!Array.isArray(d.canchas)||d.canchas.length<4){var e=pzEmpty();e.tec=d.tec;d=e;}PZ[k]=d;return d;},function(){return null;});
+}
+function pzCopy(from,to,oldTec){
+  pzData(from).then(function(d){
+    if(!d)return;var has=d.tec!=null||d.canchas.some(function(c){return c.d.length||c.obj||c.mat||c.ej;});
+    if(!has)return;var n=clone(d);if(n.tec==null&&oldTec)n.tec=oldTec;n.upd=Date.now();PZ[to]=n;
+    db.doc("tactica/"+to).set(clone(n)).catch(function(){});
+  });
+}
+function pzTecFill(){
+  [].forEach.call(document.querySelectorAll("#sec-editor [data-pztec]"),function(ta){
+    var k=pzKey(ta.dataset.pztec);
+    pzData(k).then(function(d){if(d&&d.tec!=null&&document.activeElement!==ta)ta.value=d.tec;});
+  });
+}
+function pzTecSave(ta){
+  var k=pzKey(ta.dataset.pztec),v=ta.value;
+  if(PZ[k])PZ[k].tec=v;
+  clearTimeout(pzTecT[k]);pzBusy=true;setStatus();
+  pzTecT[k]=setTimeout(function(){
+    (PZ[k]?db.doc("tactica/"+k).set(clone(Object.assign(PZ[k],{tec:v,upd:Date.now()}))):db.doc("tactica/"+k).set({tec:v,upd:Date.now()},{merge:true})).then(function(){pzBusy=false;setStatus();},function(){pzBusy=false;var st=$("#status");st.textContent="No se pudo guardar";st.classList.add("err");});
+  },800);
+}
+function pzMountAll(){pzTecFill();[].forEach.call(document.querySelectorAll("#sec-editor .piz"),function(b){if(PZopen[pzKey(b.dataset.pz)])pzLoad(b);});}
 function sessHtml(x,n,wi,w,dis){
   var id=esc(x.id),g=Array.isArray(x.g)?x.g:[];
   var h='<div class="sx" data-s="'+id+'"><div class="shead">Sesión '+n+' · Temporada '+esc(S.config.club||"")+'</div>';
@@ -1002,7 +1027,8 @@ function sessHtml(x,n,wi,w,dis){
     '<div class="circs"><div class="circ"><div class="chead"><b>Circuito 1</b>'+mini(x,"c1S","Vueltas",dis)+'</div>'+exList(x,"c1",dis,true)+'</div>'+
     '<div class="circ"><div class="chead"><b>Circuito 2</b>'+mini(x,"c2S","Vueltas",dis)+'</div>'+exList(x,"c2",dis,true)+'</div></div>');
   h+='<div class="sbreak">Hidratación + preparación técnica: canilleras, bucal, botines, palo</div>';
-  h+=srow('Técnico','<textarea id="x-'+id+'-tec" data-sf="tec" placeholder="Ejercicios, reducidos y tareas por grupo" aria-label="Técnico"'+dis+'>'+esc(x.tec||"")+'</textarea>'+pzHtml(x.id,dis));
+  var tk=pzKey(x.id),tv=PZ[tk]&&PZ[tk].tec!=null?PZ[tk].tec:(x.tec||"");
+  h+=srow('Técnico','<textarea id="x-'+id+'-tec" data-pztec="'+esc(x.id)+'" placeholder="Ejercicios, reducidos y tareas por grupo" aria-label="Técnico"'+((canWrite||isTec)?"":" disabled")+'>'+esc(tv)+'</textarea>'+pzHtml(x.id,(canWrite||isTec)?"":" disabled"));
   h+='<div class="sbreak">Hidratación + cambio de calzado</div>';
   var gh='<div class="grps">';
   for(var i=0;i<5;i++)gh+='<label class="f"><span>G'+(i+1)+'</span><input type="text" id="x-'+id+'-g'+i+'" data-g="'+i+'" value="'+esc(g[i]||"")+'" placeholder="Metros"'+dis+'></label>';
@@ -1142,6 +1168,7 @@ function renderSettings(){
   });
   h+='<div class="row"><button type="button" class="b" data-act="add-test">Agregar test</button><button type="button" class="b" data-act="bateria">Usar batería de evaluación 2026</button></div>'+
      '<span class="small muted">La batería deja: peso, talla, perímetro de abdomen, perímetros de bíceps, cuádriceps y gemelo por lado, CMJ (con las dos piernas y a una pierna, der. e izq.), drop jump, IMTP, 30 m y 30-15 IFT. Los tests que ya tengan resultados cargados no se borran.</span></div>';
+  h+=staffHtml();
   h+=histImpHtml();
   h+='<div class="list"><span class="lab">Datos</span><p class="small muted">Descargá una copia de todo (plan, planteles y tests) o cargá una copia guardada.</p>'+
      '<div class="row"><button type="button" class="b" data-act="export">Descargar copia de seguridad</button></div>'+
@@ -1183,6 +1210,27 @@ function histMatch(){
     return {n:h.n,recs:h.recs,cands:strong.concat(weak),sel:sel,check:!strong.length&&weak.length>0};
   });
 }
+var STAFF=null;
+function staffLoad(){if(STAFF||!db||!canWrite)return;STAFF={};db.collection("staff").onSnapshot(function(q){STAFF={};q.docs.forEach(function(d){STAFF[d.id]=d.data();});if(!$("#view-ajustes").hidden){var a=document.activeElement;if(!(a&&a.closest&&a.closest("#sec-settings")))renderSettings();}},function(){});}
+function staffHtml(){
+  staffLoad();
+  var h='<div class="list"><span class="lab">Profes (cuerpo técnico)</span><p class="small muted">Las personas que agregues acá pueden entrar con su mail: ven toda la app y en Planificación solo editan la parte técnica (el texto Técnico y la pizarra). Para entrar, tocan «Crear cuenta» con ese mismo mail.</p>';
+  var ks=Object.keys(STAFF||{}).sort();
+  if(ks.length){h+='<div class="alist">';ks.forEach(function(m){h+='<div class="arow"><span class="nm">'+esc(STAFF[m].nombre||m)+'<br><span class="small muted" style="font-weight:400">'+esc(m)+'</span></span><span></span><button type="button" class="b danger" data-stdel="'+esc(m)+'">Quitar</button></div>';});h+='</div>';}
+  h+='<div class="row" style="align-items:flex-end"><label class="f" style="max-width:220px"><span>Nombre</span><input type="text" id="st-nom" placeholder="Por ejemplo: Laura"></label><label class="f" style="max-width:280px"><span>Mail</span><input type="email" id="st-mail" placeholder="mail@ejemplo.com" autocapitalize="off"></label><button type="button" class="b pri" data-stadd="1">Agregar profe</button></div><span class="small low" id="st-err" role="alert"></span></div>';
+  return h;
+}
+$("#sec-settings").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!canWrite)return;
+  if(b.dataset.stadd){
+    var m=String($("#st-mail").value||"").trim().toLowerCase(),n=String($("#st-nom").value||"").trim(),er=$("#st-err");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){er.textContent="Escribí un mail válido.";return;}
+    db.doc("staff/"+m).set({nombre:n,rol:"tecnico",alta:isoToday()}).then(function(){},function(){er.textContent="No se pudo agregar. Revisá que hayas pegado las reglas nuevas en Firebase.";});
+  }else if(b.dataset.stdel){
+    if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro?";return;}
+    db.doc("staff/"+b.dataset.stdel).delete().catch(function(){});
+  }
+});
 function histImpHtml(){
   var h='<div class="list"><span class="lab">Resultados históricos</span><p class="small muted">Cargá el archivo de históricos (.json) que te armé desde tu Drive. Primero cargá las jugadoras en Planteles; después revisá a quién corresponde cada resultado. El archivo queda solo en tu dispositivo y en tu Firebase.</p>';
   if(!HI.rows)return h+'<label class="f" style="max-width:520px"><span>Archivo de históricos (.json)</span><input type="file" id="hist-file" accept=".json,application/json"></label><span class="small" role="status">'+esc(HI.msg)+'</span></div>';
@@ -1383,6 +1431,7 @@ $("#gridwrap").addEventListener("click",function(e){
   $("#sec-editor").scrollIntoView({block:"start"});
 });
 $("#sec-editor").addEventListener("input",function(e){
+  if(e.target.dataset&&e.target.dataset.pztec!=null){if((canWrite||isTec)&&sel.c&&sel.w)pzTecSave(e.target);return;}
   if(!canWrite||!sel.c||!sel.w)return;
   if(e.target.closest(".piz"))return;
   var t=e.target,w=ensureW(sel.c,sel.w);
@@ -1410,7 +1459,7 @@ $("#sec-editor").addEventListener("change",function(e){
 });
 $("#sec-editor").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
-  if(b.dataset.pzt){var pb=b.closest(".piz"),pk=pzKey(pb.dataset.pz);PZopen[pk]=!PZopen[pk];var tmp=document.createElement("div");tmp.innerHTML=pzHtml(pb.dataset.pz,canWrite?"":" disabled");var nb=tmp.firstChild;pb.replaceWith(nb);if(PZopen[pk])pzLoad(nb);var nt=nb.querySelector("[data-pzt]");if(nt)nt.focus();return;}
+  if(b.dataset.pzt){var pb=b.closest(".piz"),pk=pzKey(pb.dataset.pz);PZopen[pk]=!PZopen[pk];var tmp=document.createElement("div");tmp.innerHTML=pzHtml(pb.dataset.pz,(canWrite||isTec)?"":" disabled");var nb=tmp.firstChild;pb.replaceWith(nb);if(PZopen[pk])pzLoad(nb);var nt=nb.querySelector("[data-pzt]");if(nt)nt.focus();return;}
   if(b.closest(".piz"))return;
   var ws=weeks(),wi=-1;ws.forEach(function(w,i){if(w.key===sel.w)wi=i;});
   if(b.dataset.load){
@@ -1427,7 +1476,7 @@ $("#sec-editor").addEventListener("click",function(e){
       var nd=last?isoD(addD(parseD(last),1)):isoD(ws[wi].start);if(nd>end)nd=end;
       var ns=newSess(nd);ss.push(ns);selS=ns.id;
     }else if(act==="dup-sess"&&cur){
-      var cp=clone(cur);cp.id=newSess().id;if(cp.date)cp.date=isoD(addD(parseD(cp.date),1));ss.push(cp);selS=cp.id;
+      var cp=clone(cur);cp.id=newSess().id;if(cp.date)cp.date=isoD(addD(parseD(cp.date),1));ss.push(cp);selS=cp.id;pzCopy(sel.c+"_"+sel.w+"_"+cur.id,sel.c+"_"+sel.w+"_"+cp.id,cur.tec);
     }else if(act==="del-sess"&&cur){
       if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro? Quitar";return;}
       ss.splice(ss.indexOf(cur),1);selS=null;
@@ -1441,6 +1490,7 @@ $("#sec-editor").addEventListener("click",function(e){
     var nx=clone(ensureW(sel.c,sel.w));
     (nx.sessions||[]).forEach(function(x){if(x.date)x.date=isoD(addD(parseD(x.date),7));});
     ensureW(sel.c,ws[wi+1].key);S.cats[sel.c].weeks[ws[wi+1].key]=nx;
+    (nx.sessions||[]).forEach(function(x){pzCopy(sel.c+"_"+sel.w+"_"+x.id,sel.c+"_"+ws[wi+1].key+"_"+x.id,x.tec);});
     dirty("cat:"+sel.c);edMsg="Copiada a la semana "+(wi+2)+".";renderGrid();renderEditor();
   }
   else if(act==="copy-cats"&&canWrite){
@@ -1448,6 +1498,7 @@ $("#sec-editor").addEventListener("click",function(e){
     var src=clone(ensureW(sel.c,sel.w));
     (S.config.cats||[]).forEach(function(c){
       if(c.id===sel.c)return;ensureW(c.id,sel.w);S.cats[c.id].weeks[sel.w]=clone(src);dirty("cat:"+c.id);
+      (src.sessions||[]).forEach(function(x){pzCopy(sel.c+"_"+sel.w+"_"+x.id,c.id+"_"+sel.w+"_"+x.id,x.tec);});
     });
     edMsg="Copiada a todas las categorías.";renderGrid();renderEditor();
   }
@@ -1612,6 +1663,7 @@ $("#nav-menu").addEventListener("click",function(e){e.stopPropagation();menuOpen
 document.addEventListener("click",function(e){if(!e.target.closest(".mwrap"))menuOpen(false);});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("#menu-pop").hidden){menuOpen(false);$("#nav-menu").focus();}});
 function showView(v,force){
+  if(isTec&&(v==="ajustes"||location.hash==="#ajustes")){v="inicio";}
   if(!v)v=(location.hash||"").slice(1);
   if(VIEWS.indexOf(v)<0||(v==="ajustes"&&!canWrite))v="inicio";
   VIEWS.forEach(function(x){$("#view-"+x).hidden=x!==v;});
@@ -2166,7 +2218,7 @@ function regRender(){
     h+='<label class="f"><span>Tu categoría</span><select id="rg-cat"><option value="">Elegí tu categoría</option>'+cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===RG.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>';
     if(RG.cat)h+='<label class="f"><span>Tu nombre</span><select id="rg-pid"><option value="">Elegí tu nombre</option>'+js.map(function(j){return '<option value="'+esc(j.id)+'"'+(j.id===RG.pid?" selected":"")+'>'+esc(j.nombre)+'</option>';}).join("")+'</select></label>';
     h+='<span class="small low" id="rg-err" role="alert">'+esc(RG.msg)+'</span><div><button type="button" class="b pri" id="rg-ok" style="padding:12px 28px;font-size:1rem"'+(RG.pid?'':' disabled')+'>Soy yo</button></div>'+
-       '<p class="small muted">¿No aparece tu nombre? Avisale a tu preparador físico: puede que todavía no te haya cargado o que alguien ya lo haya elegido.</p>';
+       '<p class="small muted">¿No aparece tu nombre? Avisale a tu preparador físico: puede que todavía no te haya cargado o que alguien ya lo haya elegido. Si sos profe, pedile que agregue tu mail en el cuerpo técnico y volvé a entrar.</p>';
   }
   el.innerHTML=h+'</div>';
 }
@@ -2379,7 +2431,12 @@ function start(){
     me=String(u.email||"").toLowerCase();
     showNotice('<p>Cargando…</p>');
     db=firebase.firestore();
-    db.doc("plan/config").get().then(function(){start();},function(e){
+    db.doc("plan/config").get().then(function(){
+      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;}},function(){}).then(function(){
+        if(isTec){var na=$("#nav-ajustes");if(na)na.hidden=true;}
+        start();
+      });
+    },function(e){
       if(e&&e.code==="permission-denied")startAthlete();
       else{$("#logout").hidden=false;showNotice('<p>No se pudo acceder a los datos. Revisá tu conexión y volvé a abrir la app.</p>');}
     });
