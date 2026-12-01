@@ -418,6 +418,12 @@ button.b.danger{border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
 
 
 /* Instalar app */
+body.tec #nav-inicio,body.tec #menu-pop a:not([data-view="planificacion"]){display:none!important}
+.strow{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.stcats{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.stc{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:.9rem;cursor:pointer;background:var(--card,#fff)}
+.stc.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:600}
+.stc input{margin:0}
 header.top #modebtn{background:var(--accent2);color:#FFFFFF;border-color:var(--accent2)}
 header.top #install{background:#FFFFFF;color:var(--band);border-color:#FFFFFF}
 .installhelp{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--r-lg);padding:18px 20px;display:flex;flex-direction:column;gap:10px;max-width:640px}
@@ -637,7 +643,7 @@ var FIREBASE_CONFIG = {
 var DAYS=[["lun","Lunes"],["mar","Martes"],["mie","Miércoles"],["jue","Jueves"],["vie","Viernes"],["sab","Sábado"]];
 var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 var LOADTXT=["Sin definir","Muy liviana","Liviana","Media","Alta","Muy alta"];
-var db=null,canWrite=true,isTec=false,MODE="staff",dual=false,athStarted=false,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
+var db=null,canWrite=true,isTec=false,TCATS=[],MODE="staff",dual=false,athStarted=false,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
 var timers={},busy={},again={},hadErr=false,edMsg="";
 var pendingImport=null,impMsg="",mailMsg="",me="";
 var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","planificacion","gimnasio","ajustes"];
@@ -1271,18 +1277,28 @@ var STAFF=null;
 function staffLoad(){if(STAFF||!db||!canWrite)return;STAFF={};db.collection("staff").onSnapshot(function(q){STAFF={};q.docs.forEach(function(d){STAFF[d.id]=d.data();});if(!$("#view-ajustes").hidden){var a=document.activeElement;if(!(a&&a.closest&&a.closest("#sec-settings")))renderSettings();}},function(){});}
 function staffHtml(){
   staffLoad();
-  var h='<div class="list"><span class="lab">Profes (cuerpo técnico)</span><p class="small muted">Las personas que agregues acá pueden entrar con su mail: ven toda la app y en Planificación solo editan la parte técnica (el texto Técnico y la pizarra). Para entrar, tocan «Crear cuenta» con ese mismo mail.</p>';
+  var h='<div class="list"><span class="lab">Profes (cuerpo técnico)</span><p class="small muted">Las personas que agregues acá entran con su mail y solo ven la Planificación de las categorías que les marques. Ahí editan únicamente la parte técnica (el texto Técnico y la pizarra). Para entrar, tocan «Crear cuenta» con ese mismo mail. Si además juegan, poné el mismo mail en su ficha de jugadora y van a poder pasar de un modo al otro.</p>';
+  var stc=function(m,on){return '<div class="stcats">'+(S.config.cats||[]).map(function(c){var ck=(on||[]).indexOf(c.id)>=0;return '<label class="stc'+(ck?' on':'')+'"><input type="checkbox" data-stcat="'+esc(c.id)+'" data-stm="'+esc(m)+'"'+(ck?' checked':'')+'> '+esc(c.name)+'</label>';}).join("")+'</div>';};
   var ks=Object.keys(STAFF||{}).sort();
-  if(ks.length){h+='<div class="alist">';ks.forEach(function(m){h+='<div class="arow"><span class="nm">'+esc(STAFF[m].nombre||m)+'<br><span class="small muted" style="font-weight:400">'+esc(m)+'</span></span><span></span><button type="button" class="b danger" data-stdel="'+esc(m)+'">Quitar</button></div>';});h+='</div>';}
-  h+='<div class="row" style="align-items:flex-end"><label class="f" style="max-width:220px"><span>Nombre</span><input type="text" id="st-nom" placeholder="Por ejemplo: Laura"></label><label class="f" style="max-width:280px"><span>Mail</span><input type="email" id="st-mail" placeholder="mail@ejemplo.com" autocapitalize="off"></label><button type="button" class="b pri" data-stadd="1">Agregar profe</button></div><span class="small low" id="st-err" role="alert"></span></div>';
+  if(ks.length){h+='<div class="alist">';ks.forEach(function(m){var sc=STAFF[m].cats||[];h+='<div class="strow"><div class="arow"><span class="nm">'+esc(STAFF[m].nombre||m)+'<br><span class="small muted" style="font-weight:400">'+esc(m)+'</span></span><span></span><button type="button" class="b danger" data-stdel="'+esc(m)+'">Quitar</button></div>'+stc(m,sc)+(sc.length?'':'<span class="small low">Sin categorías: no va a ver ninguna planificación.</span>')+'</div>';});h+='</div>';}
+  h+='<div class="row" style="align-items:flex-end"><label class="f" style="max-width:220px"><span>Nombre</span><input type="text" id="st-nom" placeholder="Por ejemplo: Laura"></label><label class="f" style="max-width:280px"><span>Mail</span><input type="email" id="st-mail" placeholder="mail@ejemplo.com" autocapitalize="off"></label><button type="button" class="b pri" data-stadd="1">Agregar profe</button></div><span class="small muted">Categorías de esta profe:</span>'+stc("",[])+'<span class="small muted"></span><span class="small low" id="st-err" role="alert"></span></div>';
   return h;
 }
+$("#sec-settings").addEventListener("change",function(e){
+  var x=e.target;if(!x.dataset||!x.dataset.stcat||!canWrite)return;
+  x.parentNode.classList.toggle("on",x.checked);
+  var m=x.dataset.stm;if(!m)return;
+  var cs=[].map.call(document.querySelectorAll('#sec-settings input[data-stcat]:checked'),function(y){return y;}).filter(function(y){return y.dataset.stm===m;}).map(function(y){return y.dataset.stcat;});
+  if(STAFF&&STAFF[m])STAFF[m].cats=cs;
+  db.doc("staff/"+m).set({cats:cs},{merge:true}).catch(function(){var er=$("#st-err");if(er)er.textContent="No se pudo guardar. Revisá que hayas pegado las reglas nuevas en Firebase.";});
+});
 $("#sec-settings").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite)return;
   if(b.dataset.stadd){
     var m=String($("#st-mail").value||"").trim().toLowerCase(),n=String($("#st-nom").value||"").trim(),er=$("#st-err");
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){er.textContent="Escribí un mail válido.";return;}
-    db.doc("staff/"+m).set({nombre:n,rol:"tecnico",alta:isoToday()}).then(function(){},function(){er.textContent="No se pudo agregar. Revisá que hayas pegado las reglas nuevas en Firebase.";});
+    var cs=[].map.call(document.querySelectorAll('#sec-settings input[data-stcat][data-stm=""]:checked'),function(x){return x.dataset.stcat;});
+    db.doc("staff/"+m).set({nombre:n,rol:"tecnico",alta:isoToday(),cats:cs}).then(function(){er.textContent="";$("#st-mail").value="";$("#st-nom").value="";[].forEach.call(document.querySelectorAll('#sec-settings input[data-stcat][data-stm=""]'),function(x){x.checked=false;x.parentNode.classList.remove("on");});if(STAFF){STAFF[m]={nombre:n,rol:"tecnico",cats:cs};renderSettings();}},function(){er.textContent="No se pudo agregar. Revisá que hayas pegado las reglas nuevas en Firebase.";});
   }else if(b.dataset.stdel){
     if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro?";return;}
     db.doc("staff/"+b.dataset.stdel).delete().catch(function(){});
@@ -1477,6 +1493,7 @@ function renderAll(force){
   if(force||!(a&&a.closest&&a.closest("#sec-editor")))renderEditor();
   if(force||!(a&&a.closest&&a.closest("#sec-roster")))renderRoster();
   if(force||!(a&&a.closest&&a.closest("#sec-settings")))renderSettings();
+  if(isTec&&!(S.config.cats||[]).length){$("#sec-editor").innerHTML='<div class="editor"><h3>Todavía no tenés categorías asignadas</h3><p class="muted">Pedile al preparador físico que te asigne tus categorías en Ajustes → Profes. Después volvé a abrir la app.</p></div>';}
   setStatus();
 }
 function showNotice(html){$("#app").hidden=true;var n=$("#notice");n.hidden=false;n.innerHTML=html;}
@@ -1721,7 +1738,7 @@ $("#nav-menu").addEventListener("click",function(e){e.stopPropagation();menuOpen
 document.addEventListener("click",function(e){if(!e.target.closest(".mwrap"))menuOpen(false);});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("#menu-pop").hidden){menuOpen(false);$("#nav-menu").focus();}});
 function showView(v,force){
-  if(isTec&&(v==="ajustes"||location.hash==="#ajustes")){v="inicio";}
+  if(isTec){v="planificacion";}
   if(!v)v=(location.hash||"").slice(1);
   if(VIEWS.indexOf(v)<0||(v==="ajustes"&&!canWrite))v="inicio";
   VIEWS.forEach(function(x){$("#view-"+x).hidden=x!==v;});
@@ -2976,8 +2993,20 @@ function start(){
   db.doc("plan/config").onSnapshot(function(s){
     got.config=true;
     if(!isDirty("config"))S.config=s.exists?clone(s.data()):null;
+    if(isTec&&S.config)S.config.cats=(S.config.cats||[]).filter(function(c){return TCATS.indexOf(c.id)>=0;});
     ready();
   },onErr);
+  if(isTec){
+    var pend=TCATS.length;if(!pend){got.cats=true;}
+    TCATS.forEach(function(id){var first=true;
+      db.doc("cats/"+id).onSnapshot(function(d){
+        if(!isDirty("cat:"+id)){if(d.exists)S.cats[id]=clone(d.data());else delete S.cats[id];}
+        if(first){first=false;if(--pend<=0)got.cats=true;}
+        ready();
+      },function(){if(first){first=false;if(--pend<=0)got.cats=true;ready();}});
+    });
+    return;
+  }
   db.collection("cats").onSnapshot(function(q){
     got.cats=true;var seen={};
     q.docs.forEach(function(d){seen[d.id]=1;if(!isDirty("cat:"+d.id))S.cats[d.id]=clone(d.data());});
@@ -3008,7 +3037,7 @@ function start(){
     showNotice('<p>Cargando…</p>');
     db=firebase.firestore();
     db.doc("plan/config").get().then(function(){
-      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;}},function(){}).then(function(){
+      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();document.body.classList.add("tec");}},function(){}).then(function(){
         if(!isTec)return;
         var na=$("#nav-ajustes");if(na)na.hidden=true;
         return db.doc("atletas/"+me).get().then(function(a){if(a.exists)dual=true;},function(){});
