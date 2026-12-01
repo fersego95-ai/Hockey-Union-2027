@@ -1433,6 +1433,7 @@ function renderRoster(){
   if(pl){
     h+='<div class="editor" id="sheet"><div class="edhead"><div class="t"><h3>Planilla de '+esc(pl.name||"la jugadora")+'</h3></div><button type="button" class="b" data-act="close">Cerrar planilla</button></div>';
     h+='<div class="basics"><label class="f"><span>Jugadora</span><input type="text" id="pl-name" data-f="name" value="'+esc(pl.name||"")+'"'+dis+'></label>'+
+       '<label class="f"><span>Nombre para saludarla</span><input type="text" id="pl-apodo" data-f="apodo" value="'+esc(pl.apodo||"")+'" placeholder="'+esc(pila(pl.name)||"Su nombre o apodo")+'"'+dis+'></label>'+
        '<label class="f"><span>Puesto</span><input type="text" id="pl-pos" data-f="pos" value="'+esc(pl.pos||"")+'" placeholder="Arquera, defensora, volante…"'+dis+'></label>'+
        '<label class="f"><span>Categoría</span><select id="pl-cat"'+dis+'>';
     if(!realCat(pl.cat))h+='<option value="" selected>Sin categoría</option>';
@@ -1686,7 +1687,7 @@ $("#sec-roster").addEventListener("click",function(e){
 });
 $("#sec-roster").addEventListener("change",function(e){
   var pl=selP&&P[selP];if(!pl||!canWrite)return;
-  if(e.target.id==="pl-name"){if(pl.email)syncAthlete(selP);return;}
+  if(e.target.id==="pl-name"||e.target.id==="pl-apodo"){if(pl.email)syncAthlete(selP);var ap=$("#pl-apodo");if(ap)ap.placeholder=pila(pl.name)||"Su nombre o apodo";return;}
   if(e.target.id!=="pl-mail")return;
   var v=e.target.value.trim().toLowerCase(),old=pl.email||"";
   if(v===old)return;
@@ -1855,9 +1856,15 @@ function wAlerts(r){
 var ZONAS=["Cuello","Hombro","Espalda alta","Lumbar","Cadera o ingle","Isquiotibial","Cuádriceps","Rodilla","Gemelo","Tobillo o pie","Otra"];
 function notaTxt(d){var z=(d.zonas||[]).join(", ");return (z?"Dolor en: "+z+". ":"")+(d.nota||"");}
 function fechaCorta(iso){var d=parseD(iso);return fmt(d,true);}
+/* Los nombres se cargan "Apellido Nombre": el saludo usa lo que va después del apellido */
+function pila(full){
+  var w=String(full||"").trim().split(/\s+/).filter(Boolean);if(w.length<2)return w[0]||"";
+  var i=1;while(i<w.length-1&&/^(de|del|di|da|dos|la|le|van|von|mc)$/i.test(w[i-1]))i++;
+  return w.slice(i).join(" ");
+}
 function syncAthlete(id){
   var pl=P[id];if(!pl||!pl.email||!db||!canWrite)return;
-  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",club:(S.config&&S.config.club)||"",cat:pl.cat||"",
+  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",apodo:String(pl.apodo||"").trim(),club:(S.config&&S.config.club)||"",cat:pl.cat||"",
     evals:sortedEvals(pl).map(function(e){return {date:e.date||"",vals:e.vals||{}};})}).catch(function(){});
 }
 function syncPub(){
@@ -2354,7 +2361,7 @@ function loadAth(){
 }
 function renderAth(){
   var el=$("#ath");$("#notice").hidden=true;$("#app").hidden=true;el.hidden=false;
-  var nombre=String(A.info.nombre||"").trim().split(/\s+/)[0]||"";
+  var nombre=String(A.info.apodo||"").trim()||pila(A.info.nombre);
   var hoy=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
   var h='<div id="ath-top">'+athTop()+'</div><div id="ath-rank" style="display:flex;flex-direction:column;gap:12px">'+athRank()+'</div><div><h2>Wellness de hoy</h2><p class="muted">'+esc(hoy)+(nombre?' · Hola, '+esc(nombre):'')+'</p></div><div class="editor athbox">';
   if(A.done&&!A.edit){
