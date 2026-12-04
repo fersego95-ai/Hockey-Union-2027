@@ -291,6 +291,8 @@ button.b:disabled{opacity:.4;cursor:default}
 .mtv small{font-size:1rem;color:var(--muted);font-weight:500}
 .mtd{font-size:.9rem;font-weight:600}
 .mtd.up{color:var(--t4)}.mtd.down{color:var(--warn)}.mtd.neu,.mtd.eq{color:var(--fg)}
+.rlock{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--sunk);border-left:5px solid var(--t4)}
+.wsheet td.gsep,.wsheet th.gsep{border-left:2px solid var(--line)}
 .mibox{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;gap:6px;max-width:560px;width:100%}
 .mibox .lab{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .mibox b.big{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
@@ -2054,18 +2056,18 @@ function loadWellness(force){
   }))).then(function(res){if(wl.key!==key)return;wl.pres=res[0];wl.rows=res.slice(1);renderWellness();});
 }
 function rpeCell(d){
-  if(!d)return '<td class="muted">–</td>';
+  if(!d)return '<td class="r gsep muted">–</td><td class="r muted">–</td><td class="r muted">–</td>';
   var c=cargaDe(d);
-  return '<td><b>'+esc(d.rpe)+'</b> <span class="muted small">'+(d.min?'× '+esc(d.min)+' min = </span><b>'+c+'</b>':'· sin minutos</span>')+'</td>';
+  return '<td class="r gsep">'+esc(d.rpe)+'</td><td class="r">'+(d.min?esc(d.min):'<span class="muted small">s/min</span>')+'</td><td class="r"><b>'+(c==null?'–':c)+'</b></td>';
 }
 function semanaHtml(){
   var w=wl.wk,hoy=isoToday(),dias=[],prev=[],i;
   for(i=0;i<7;i++){dias.push(dPlus(w.lun,i));prev.push(dPlus(w.lun,i-7));}
   var pas=dias.filter(function(d){return d<=hoy;}),pas14=pas.length+7;
-  var h='<p class="muted">Semana del '+esc(fechaCorta(dias[0]))+' al '+esc(fechaCorta(dias[6]))+'. La carga de cada entrenamiento es RPE × minutos; acá se suma por día y por semana.</p>';
+  var h='<p class="muted">Semana del '+esc(fechaCorta(dias[0]))+' al '+esc(fechaCorta(dias[6]))+'. Cada entrenamiento suma UA (unidades arbitrarias) = RPE × minutos; acá se suman por día y por semana.</p>';
   h+='<div class="sheetwrap"><table class="sheet"><thead><tr><th scope="col">Jugadora</th>';
   ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(function(n,k){h+='<th scope="col" class="r'+(dias[k]===hoy?' hoyc':'')+'">'+n+'<small>'+(+dias[k].slice(8))+'</small></th>';});
-  h+='<th scope="col" class="r">Carga<small>de la semana</small></th><th scope="col" class="r">Semana<small>anterior</small></th><th scope="col" class="r">Cambio</th><th scope="col" class="r">Wellness<small>respondidos</small></th><th scope="col" class="r">Respuesta<small>últimos '+pas14+' días</small></th></tr></thead><tbody>';
+  h+='<th scope="col" class="r">UA<small>de la semana</small></th><th scope="col" class="r">UA semana<small>anterior</small></th><th scope="col" class="r">Cambio</th><th scope="col" class="r">Wellness<small>respondidos</small></th><th scope="col" class="r">Respuesta<small>últimos '+pas14+' días</small></th></tr></thead><tbody>';
   var tot=0,totP=0,n=0;
   w.rows.forEach(function(r){
     var pl=P[r.id]||{};
@@ -2121,7 +2123,7 @@ function renderWellness(){
     h+='<div class="wctl" style="align-items:center"><span class="small muted">Ordenar:</span><div class="wmode" role="group" aria-label="Orden"><button type="button" class="b" data-wo="atn" aria-pressed="'+(wl.ord!=="az")+'">Primero las que necesitan atención</button><button type="button" class="b" data-wo="az" aria-pressed="'+(wl.ord==="az")+'">Por nombre</button></div></div>';
     h+='<div class="sheetwrap"><table class="sheet wsheet"><thead><tr><th scope="col">Jugadora</th>';
     WQ.forEach(function(q){h+='<th scope="col">'+WICO[q[0]]+' '+q[1]+'</th>';});
-    h+='<th scope="col">Horas de sueño</th><th scope="col">Total<small>de 25</small></th><th scope="col">Su promedio<small>28 días previos</small></th><th scope="col">Comentario</th><th scope="col">Gimnasio<small>RPE × min = carga</small></th><th scope="col">Hockey<small>RPE × min = carga</small></th><th scope="col" class="r">Carga<small>del día</small></th></tr></thead><tbody>';
+    h+='<th scope="col">Horas de sueño</th><th scope="col">Total<small>de 25</small></th><th scope="col">Su promedio<small>28 días previos</small></th><th scope="col">Comentario</th><th scope="col" class="r gsep">Gim<small>RPE</small></th><th scope="col" class="r">Gim<small>min</small></th><th scope="col" class="r">Gim<small>UA</small></th><th scope="col" class="r gsep">Hockey<small>RPE</small></th><th scope="col" class="r">Hockey<small>min</small></th><th scope="col" class="r">Hockey<small>UA</small></th><th scope="col" class="r gsep">UA<small>del día</small></th></tr></thead><tbody>';
     rows.forEach(function(r){
       var pl=P[r.id]||{},na=wAlerts(r).length;
       h+='<tr'+(na?' class="alrt"':'')+'><th scope="row">'+(na?'<span class="dotal" aria-label="Con alertas"></span>':'')+esc(pl.name||"Sin nombre")+'</th>';
@@ -2132,7 +2134,7 @@ function renderWellness(){
         h+='<td colspan="'+(WQ.length+4)+'" class="muted">'+(r.state==="nomail"?"Sin mail de ingreso cargado":r.state==="pend"?"Sin responder":"No se pudo leer")+'</td>';
       }
       var cd=(cargaDe(r.g)||0)+(cargaDe(r.h)||0);
-      h+=rpeCell(r.g)+rpeCell(r.h)+'<td class="r">'+(cd?'<b>'+cd+'</b>':(wl.pres||{})[r.id]==="a"?'<span class="low">Ausente</span>':(wl.pres||{})[r.id]==="j"?'<span class="muted">Avisó</span>':'<span class="muted">–</span>')+'</td>';
+      h+=rpeCell(r.g)+rpeCell(r.h)+'<td class="r gsep">'+(cd?'<b>'+cd+'</b>':(wl.pres||{})[r.id]==="a"?'<span class="low">Ausente</span>':(wl.pres||{})[r.id]==="j"?'<span class="muted">Avisó</span>':'<span class="muted">–</span>')+'</td>';
       h+='</tr>';
     });
     var okr=wl.rows.filter(function(r){return r.state==="ok";});
@@ -2140,9 +2142,9 @@ function renderWellness(){
       h+='</tbody><tfoot><tr><th scope="row">Promedio del plantel</th>';
       WQ.forEach(function(q){var v=okr.reduce(function(a,r){return a+(+r.d[q[0]]||0);},0)/okr.length;h+='<td class="wv w'+Math.max(1,Math.min(5,Math.round(v)))+'">'+num(Math.round(v*10)/10)+'</td>';});
       var tt=okr.map(function(r){return wTotal(r.d);}).filter(function(v){return v!=null;});
-      h+='<td></td><td><b>'+(tt.length?num(Math.round(tt.reduce(function(a,b){return a+b;},0)/tt.length*10)/10):'–')+'</b></td><td colspan="5"></td></tr></tfoot>';
+      h+='<td></td><td><b>'+(tt.length?num(Math.round(tt.reduce(function(a,b){return a+b;},0)/tt.length*10)/10):'–')+'</b></td><td colspan="9"></td></tr></tfoot>';
     }else h+='</tbody>';
-    h+='</table></div><p class="small muted">Wellness: escala de 1 a 5, donde 5 es lo mejor. Colores: rojo 1, naranja 2, amarillo 3, verde claro 4, verde 5. El total aparece en rojo cuando está 3 puntos o más por debajo del promedio de esa jugadora en los 28 días previos (hace falta que tenga al menos 3 respuestas). Carga del entrenamiento: RPE (0 a 10) × minutos.</p>';
+    h+='</table></div><p class="small muted">Wellness: escala de 1 a 5, donde 5 es lo mejor. Colores: rojo 1, naranja 2, amarillo 3, verde claro 4, verde 5. El total aparece en rojo cuando está 3 puntos o más por debajo del promedio de esa jugadora en los 28 días previos (hace falta que tenga al menos 3 respuestas). UA (unidades arbitrarias) = RPE (0 a 10) × minutos del entrenamiento.</p>';
     el.innerHTML=h;
   }
   if(keep){var n=document.getElementById(keep);if(n)n.focus();}
@@ -2237,19 +2239,24 @@ function rpeHtml(){
   var h='<div><h2>Intensidad del entrenamiento</h2><p class="muted">Al terminar cada entrenamiento, ya sea de gimnasio o de hockey, marcá qué tan duro lo sentiste. 0 es reposo y 10 es el esfuerzo máximo.</p></div><div class="editor athbox">';
   h+='<div class="rtype" role="group" aria-label="Tipo de entrenamiento">';
   RT.forEach(function(t){h+='<button type="button" data-rt="'+t[0]+'" aria-pressed="'+(A.rt===t[0])+'">'+t[1]+(A.rpe[t[0]]?' ✓':'')+'</button>';});
-  h+='</div><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
+  h+='</div>';
+  var hecho=A.rpe[A.rt];
+  if(hecho){
+    h+='<div class="rlock"><b>Ya enviaste el RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+' de hoy.</b><span>RPE '+esc(hecho.rpe)+(hecho.min?' × '+esc(hecho.min)+' min = <b>'+(hecho.rpe*hecho.min)+' UA</b>':'')+'</span><span class="small muted">🔒 No se puede cambiar. Si te equivocaste, avisale a tu preparador físico.</span></div>';
+    if(!RT.every(function(t){return A.rpe[t[0]];}))h+='<p class="small muted">Si hoy también hiciste '+(A.rt==="hockey"?'gimnasio':'hockey')+', tocá arriba «'+(A.rt==="hockey"?'Gimnasio':'Hockey')+'» para cargarlo.</p>';
+    return h+'</div>';
+  }
+  h+='<div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
   for(var i=0;i<=10;i++)h+='<button type="button" class="r'+i+'" data-rpe="'+i+'" aria-pressed="'+(A.rv===i)+'">'+i+'</button>';
   h+='</div><div class="rlab" id="rpe-lab">'+(A.rv==null?'':rpeEmo(A.rv)+' '+A.rv+' · '+RL[A.rv])+'</div>'+
      '<label class="f" style="max-width:220px"><span>Duración en minutos</span><input type="text" inputmode="numeric" id="rpe-min" value="'+esc(A.rm)+'" placeholder="Por ejemplo 60"></label>'+
      '<span class="small low" id="rpe-err" role="alert">'+esc(A.rmsg)+'</span>'+
-     '<div><button type="button" class="b pri" id="rpe-send" style="padding:12px 28px;font-size:1rem">'+(A.rpe[A.rt]?'Actualizar':'Enviar')+' RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+'</button></div>';
-  var rows=RT.filter(function(t){return A.rpe[t[0]];});
-  if(rows.length){h+='<div class="rdone"><span class="small muted">Cargado hoy</span>';
-    rows.forEach(function(t){var d=A.rpe[t[0]];h+='<span><b>'+t[1]+':</b> RPE '+esc(d.rpe)+(d.min?' × '+esc(d.min)+' min = carga '+(d.rpe*d.min):' · faltan los minutos')+'</span>';});h+='</div>';}
+     '<p class="small muted">Revisá antes de enviar: una vez enviado no se puede cambiar.</p>'+
+     '<div><button type="button" class="b pri" id="rpe-send" style="padding:12px 28px;font-size:1rem">Enviar RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+'</button></div>';
   return h+'</div>';
 }
 function sendRpe(){
-  var err=$("#rpe-err");
+  var err=$("#rpe-err");if(A.rpe[A.rt])return;
   if(A.rv==null){err.textContent="Elegí un número del 0 al 10.";return;}
   var doc={fecha:A.fecha,ts:Date.now(),tipo:A.rt,rpe:A.rv},m=parseInt(String(A.rm).replace(/\D/g,""),10);
   if(isNaN(m)||m<1||m>600){err.textContent="Poné cuántos minutos duró el entrenamiento.";return;}
@@ -2295,7 +2302,7 @@ function athEvo(){
   }
   if(A.hr&&A.hr.length){
     var lun=lunesDe(A.fecha),sa=0,sb=0;A.hr.forEach(function(d){var k=cargaDe(d);if(k==null)return;if(d.fecha>=lun)sa+=k;else sb+=k;});
-    h+='<div class="chartc"><span class="ct">Tu carga de entrenamiento <small>RPE × minutos</small></span><div class="kv"><span>Esta semana</span><b>'+sa+'</b><span>Semana pasada</span><b>'+sb+'</b></div></div>';
+    h+='<div class="chartc"><span class="ct">Tu carga de entrenamiento <small>UA = RPE × minutos</small></span><div class="kv"><span>Esta semana</span><b>'+sa+' UA</b><span>Semana pasada</span><b>'+sb+' UA</b></div></div>';
   }
   return '<div><h2>Tu evolución</h2></div>'+(h?'<div class="charts" style="max-width:860px">'+h+'</div>':'<p class="muted">Acá vas a ver tu evolución a medida que completes el wellness y cargues tus entrenamientos. Tus tests están en «Mis tests».</p>');
 }
@@ -2374,14 +2381,14 @@ function renderAth(){
   var nombre=String(A.info.apodo||"").trim()||pila(A.info.nombre);
   var hoy=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
   var h='<div id="ath-top">'+athTop()+'</div><div id="ath-rank" style="display:flex;flex-direction:column;gap:12px">'+athRank()+'</div><div><h2>Wellness de hoy</h2><p class="muted">'+esc(hoy)+(nombre?' · Hola, '+esc(nombre):'')+'</p></div><div class="editor athbox">';
-  if(A.done&&!A.edit){
+  if(A.done){
     var t=wTotal(A.ans);
     h+='<h3>Ya lo completaste hoy. ¡Gracias!</h3><div class="sum">';
     WQ.forEach(function(q){h+='<span>'+q[1]+'</span><b>'+esc(A.ans[q[0]])+' / 5</b>';});
     if(A.ans.horas!=null&&A.ans.horas!=="")h+='<span>Horas de sueño</span><b>'+esc(num(A.ans.horas))+'</b>';
     h+='<span>Total</span><b>'+(t==null?"–":t)+' / 25</b></div>';
     if(notaTxt(A.ans))h+='<p class="small muted">'+esc(notaTxt(A.ans))+'</p>';
-    h+='<div><button type="button" class="b" id="ath-edit">Cambiar mis respuestas</button></div>';
+    h+='<p class="small muted">🔒 Ya quedó enviado y no se puede cambiar. Si te equivocaste, avisale a tu preparador físico.</p>';
   }else{
     h+='<p class="muted">Respondé cómo estás hoy. 1 es lo peor y 5 lo mejor.</p>';
     WQ.forEach(function(q){
@@ -2395,6 +2402,7 @@ function renderAth(){
     h+='<label class="f" style="max-width:200px"><span>Horas de sueño</span><input type="text" inputmode="decimal" id="ath-horas" value="'+esc(A.ans.horas!=null?num(A.ans.horas):"")+'" placeholder="Por ejemplo 7,5"></label>'+
        '<label class="f"><span>Comentario (opcional)</span><textarea id="ath-nota" maxlength="500">'+esc(A.ans.nota||"")+'</textarea></label>'+
        '<span class="small low" id="ath-err" role="alert"></span>'+
+       '<p class="small muted">Revisá antes de enviar: una vez enviado no se puede cambiar.</p>'+
        '<div><button type="button" class="b pri" id="ath-send" style="padding:12px 28px;font-size:1rem">Enviar</button></div>';
   }
   var inst=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
@@ -2458,6 +2466,7 @@ function mtCard(t,ev){
   return h+'</div>';
 }
 function sendAth(){
+  if(A.done)return;
   var err=$("#ath-err"),miss=WQ.filter(function(q){return !(+A.ans[q[0]]>=1);});
   if(miss.length){err.textContent="Te falta responder: "+miss.map(function(q){return q[1].toLowerCase();}).join(", ")+".";return;}
   var doc={fecha:A.fecha,ts:Date.now(),nota:String(A.ans.nota||"").slice(0,500)};
