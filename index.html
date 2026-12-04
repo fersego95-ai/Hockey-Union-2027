@@ -275,6 +275,22 @@ button.b:disabled{opacity:.4;cursor:default}
 .chartc svg text{font-family:var(--body);font-size:11px;fill:var(--muted)}
 .chartc svg text.v{fill:var(--fg);font-weight:600}
 .chartc .hit:hover + .dot{r:6}
+.atabs{display:flex;gap:4px;background:var(--sunk);border-radius:12px;padding:4px;max-width:560px;width:100%;position:sticky;top:0;z-index:5}
+.atabs button{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:9px;font:600 1rem var(--body);color:var(--muted);cursor:pointer}
+.atabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.atabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mtg{display:flex;flex-direction:column;gap:8px;max-width:860px}
+.mtg h3{margin:4px 0 0;font-family:var(--display);font-size:1.3rem}
+.mtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mtw{grid-column:1/-1}
+.mtpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0}
+.mts{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mtc .mtd{line-height:1.3}
+.mtc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mtv{font-family:var(--display);font-size:2rem;line-height:1.05}
+.mtv small{font-size:1rem;color:var(--muted);font-weight:500}
+.mtd{font-size:.9rem;font-weight:600}
+.mtd.up{color:var(--t4)}.mtd.down{color:var(--warn)}.mtd.neu,.mtd.eq{color:var(--fg)}
 .mibox{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;gap:6px;max-width:560px;width:100%}
 .mibox .lab{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .mibox b.big{font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
@@ -2246,7 +2262,7 @@ function sendRpe(){
   },function(){b.disabled=false;b.textContent="Enviar";err.textContent="No se pudo enviar. Revisá tu conexión y probá de nuevo.";});
 }
 function loadAthExtra(){
-  var up=function(){var t=$("#ath-top"),e=$("#ath-evo");if(t)t.innerHTML=athTop();if(e)e.innerHTML=athEvo();};
+  var up=function(){var t=$("#ath-top"),e=$("#ath-evo"),m=$("#ath-tests");if(t)t.innerHTML=athTop();if(e)e.innerHTML=athEvo();if(m)m.innerHTML=misTests();};
   var q=function(c,d0){return db.collection("atletas/"+me+"/"+c).where("fecha",">=",d0).where("fecha","<=",A.fecha).get().then(function(sn){return sn.docs.map(function(x){return x.data();});},function(){return [];});};
   db.doc("plan/publico").get().then(function(sn){A.pub=sn.exists?sn.data():null;},function(){A.pub=null;}).then(up);
   db.doc("plan/ranking").get().then(function(sn){A.rank=sn.exists?sn.data():null;},function(){A.rank=null;}).then(function(){var r=$("#ath-rank");if(r)r.innerHTML=athRank();});
@@ -2281,13 +2297,7 @@ function athEvo(){
     var lun=lunesDe(A.fecha),sa=0,sb=0;A.hr.forEach(function(d){var k=cargaDe(d);if(k==null)return;if(d.fecha>=lun)sa+=k;else sb+=k;});
     h+='<div class="chartc"><span class="ct">Tu carga de entrenamiento <small>RPE × minutos</small></span><div class="kv"><span>Esta semana</span><b>'+sa+'</b><span>Semana pasada</span><b>'+sb+'</b></div></div>';
   }
-  var ev=(A.info.evals||[]),tests=(c&&c.tests)||[];
-  tests.forEach(function(t){
-    var pts=evalPts(ev,t.id);if(!pts.length)return;
-    if(pts.length>=2)h+=chartCard(t.name||"Test",t.unit,pts,null,"");
-    else h+='<div class="chartc"><span class="ct">'+esc(t.name||"Test")+(t.unit?' <small>'+esc(t.unit)+'</small>':'')+'</span><div class="kv"><span>'+esc(pts[0].x)+'</span><b>'+esc(num(pts[0].v))+'</b></div></div>';
-  });
-  return '<div><h2>Tu evolución</h2></div>'+(h?'<div class="charts" style="max-width:860px">'+h+'</div>':'<p class="muted">Acá vas a ver tu evolución a medida que completes el wellness, cargues tus entrenamientos y te tomen los tests.</p>');
+  return '<div><h2>Tu evolución</h2></div>'+(h?'<div class="charts" style="max-width:860px">'+h+'</div>':'<p class="muted">Acá vas a ver tu evolución a medida que completes el wellness y cargues tus entrenamientos. Tus tests están en «Mis tests».</p>');
 }
 var RG={code:"",data:null,cat:"",pid:"",msg:""};
 function regStart(){$("#notice").hidden=true;$("#app").hidden=true;$("#ath").hidden=true;$("#reg").hidden=false;regRender();}
@@ -2388,7 +2398,64 @@ function renderAth(){
        '<div><button type="button" class="b pri" id="ath-send" style="padding:12px 28px;font-size:1rem">Enviar</button></div>';
   }
   var inst=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  el.innerHTML=h+'</div>'+gAthHtml()+rpeHtml()+'<div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
+  var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button></div>';
+  if(A.tab==="tests"){el.innerHTML=tabs+'<div id="ath-tests" style="display:flex;flex-direction:column;gap:14px">'+misTests()+'</div>';return;}
+  el.innerHTML=tabs+h+'</div>'+gAthHtml()+rpeHtml()+'<div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
+}
+/* ---------- Mis tests (jugadora) ---------- */
+var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_d","t_cmj_i","t_dj"]],["Fuerza",["t_imtp"]],["Velocidad y resistencia",["t_s30","t_ift"]]];
+var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_s30:1};
+function misTests(){
+  var ev=(A.info.evals||[]).slice().sort(function(a,b){return (a.date||"")<(b.date||"")?-1:1;});
+  var tests=((A.pub&&A.pub.tests)||[]).slice(),tmap={};tests.forEach(function(t){tmap[t.id]=t;});
+  BATL.forEach(function(b){if(!tmap[b[0]]){tmap[b[0]]={id:b[0],name:b[1],unit:b[2]};}});
+  var has=function(id){return ev.some(function(e){return e.vals&&typeof e.vals[id]==="number";});};
+  var ids=Object.keys(tmap).filter(has);
+  if(!ids.length)return '<div><h2>Mis tests</h2><p class="muted">Todavía no tenés tests cargados. Cuando te evalúen, acá vas a ver tus resultados, cómo cambiaron y tu evolución.</p></div>';
+  var last=ev.filter(function(e){return e.date&&ids.some(function(i){return typeof (e.vals||{})[i]==="number";});}).pop();
+  var h='<div><h2>Mis tests</h2><p class="muted">'+(last?'Última evaluación: <b>'+esc(largo(dLoc(last.date)))+' de '+last.date.slice(0,4)+'</b>. ':'')+'Cada resultado se compara con tu medición anterior.</p></div>';
+  var used={},grupos=MT_GR.map(function(g){return [g[0],g[1].filter(function(i){used[i]=1;return ids.indexOf(i)>=0;})];});
+  var otros=ids.filter(function(i){return !used[i];});if(otros.length)grupos.push(["Otros",otros]);
+  grupos.forEach(function(g){
+    if(!g[1].length)return;
+    var cards="",done={};
+    g[1].forEach(function(id){
+      if(done[id])return;
+      var pr=PARES.filter(function(x){return x[0]===id||x[1]===id;})[0];
+      if(pr&&g[1].indexOf(pr[0])>=0&&g[1].indexOf(pr[1])>=0){done[pr[0]]=done[pr[1]]=1;cards+=mtPar(pr,tmap,ev);return;}
+      done[id]=1;cards+=mtCard(tmap[id],ev);
+    });
+    h+='<section class="mtg"><h3>'+esc(g[0])+'</h3><div class="mtgrid">'+cards+'</div></section>';
+  });
+  return h;
+}
+function mtSerie(id,ev){return ev.filter(function(e){return e.vals&&typeof e.vals[id]==="number";}).map(function(e){return {d:e.date||"",v:e.vals[id],w:(e.vals||{}).t_peso};});}
+function mtDelta(id,pts,u,corto){
+  if(pts.length<2)return '<span class="small muted">Primera medición</span>';
+  var L=pts[pts.length-1],P0=pts[pts.length-2],dlt=Math.round((L.v-P0.v)*100)/100,cls="eq",ar="=";
+  if(dlt!==0){ar=dlt>0?"▲":"▼";var mejor=MT_MENOS[id]?dlt<0:dlt>0;cls=MT_NEUTRO.test(id)?"neu":(mejor?"up":"down");}
+  var pct=P0.v?Math.round(Math.abs(dlt)/Math.abs(P0.v)*1000)/10:null;
+  return '<span class="mtd '+cls+'">'+ar+' '+(dlt>0?"+":"")+esc(num(dlt))+(u?' '+esc(u):'')+(!corto&&pct&&dlt!==0?' ('+num(pct)+'%)':'')+(corto?'':' <span class="muted">vs '+esc(P0.d?fechaCorta(P0.d):"anterior")+'</span>')+'</span>';
+}
+function mtChart(pts,u,name){
+  if(pts.length<3)return "";
+  var yrs={};pts.forEach(function(x){yrs[(x.d||"").slice(0,4)]=1;});var multi=Object.keys(yrs).length>1;
+  return chartSvg(pts.map(function(x){return {x:x.d?(multi?fechaCorta(x.d):fechaCorta(x.d).replace(/ \d{4}$/,"")):"s/f",v:x.v};}),{unit:u,label:"Evolución de "+name});
+}
+function mtPar(pr,tmap,ev){
+  var u=(tmap[pr[0]]||{}).unit||"",A1=mtSerie(pr[0],ev),B1=mtSerie(pr[1],ev);
+  var side=function(lab,id,pts){if(!pts.length)return '<div class="mts"><span class="small muted">'+lab+'</span><b class="mtv">–</b></div>';var L=pts[pts.length-1];return '<div class="mts"><span class="small muted">'+lab+'</span><b class="mtv">'+esc(num(L.v))+(u?' <small>'+esc(u)+'</small>':'')+'</b>'+mtDelta(id,pts,u,true)+'</div>';};
+  var dd=A1.length?A1[A1.length-1]:null,zz=B1.length?B1[B1.length-1]:null,as="";
+  if(dd&&zz&&dd.d===zz.d&&dd.v>0&&zz.v>0){var a=Math.round(Math.abs(dd.v-zz.v)/Math.max(dd.v,zz.v)*1000)/10;as='<span class="small'+(a>=10?' low':'')+'">Diferencia entre lados: '+num(a)+'%'+(dd.v===zz.v?'':dd.v>zz.v?' (derecha mayor)':' (izquierda mayor)')+'</span>';}
+  var f=(dd||zz).d;
+  return '<div class="mtc mtw"><span class="ct">'+esc(pr[2])+'</span><span class="small muted">'+esc(f?fechaCorta(f):"sin fecha")+'</span><div class="mtpair">'+side("Derecha",pr[0],A1)+side("Izquierda",pr[1],B1)+'</div>'+as+'</div>';
+}
+function mtCard(t,ev){
+  var pts=mtSerie(t.id,ev),L=pts[pts.length-1],u=t.unit||"",ch=mtChart(pts,u,t.name||"");
+  var h='<div class="mtc'+(ch?' mtw':'')+'"><span class="ct">'+esc(t.name||t.id)+'</span><b class="mtv">'+esc(num(L.v))+(u?' <small>'+esc(u)+'</small>':'')+'</b><span class="small muted">'+esc(L.d?fechaCorta(L.d):"sin fecha")+'</span>';
+  if(t.id==="t_imtp"&&L.w>0)h+='<span class="small">Relativo a tu peso: <b>'+num(Math.round(L.v/L.w*100)/100)+' N/kg</b></span>';
+  h+=mtDelta(t.id,pts,u,false)+ch;
+  return h+'</div>';
 }
 function sendAth(){
   var err=$("#ath-err"),miss=WQ.filter(function(q){return !(+A.ans[q[0]]>=1);});
@@ -2407,6 +2474,7 @@ function sendAth(){
 }
 $("#ath").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.atab){A.tab=b.dataset.atab;renderAth();window.scrollTo(0,0);return;}
   if(b.dataset.q){
     A.ans[b.dataset.q]=+b.dataset.v;
     var er=$("#ath-err");if(er)er.textContent="";
