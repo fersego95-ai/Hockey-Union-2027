@@ -294,6 +294,13 @@ button.b:disabled{opacity:.4;cursor:default}
 .rlock{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--sunk);border-left:5px solid var(--t4)}
 .wsheet td.gsep,.wsheet th.gsep{border-left:2px solid var(--line)}
 .pushc{border-color:var(--accent)}
+.mtmore{margin-top:4px}.mtmore summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem;padding:4px 0}
+.mtmore[open]{grid-column:1/-1}.mtc:has(.mtmore[open]){grid-column:1/-1}
+.mtmore>*:not(summary){display:block;margin-top:6px}
+dl.mtm,dl.inf-m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:6px 0}
+dl.mtm div,dl.inf-m div{display:flex;flex-direction:column}
+dl.mtm dt,dl.inf-m dt{font-size:.78rem;color:var(--muted)}dl.inf-m dt{color:#55676A}
+dl.mtm dd,dl.inf-m dd{margin:0;font-weight:700}
 #informe{position:absolute;inset:0;z-index:900;background:#fff;color:#10201F;min-height:100%;padding:12px}
 body.inf-on>*:not(#informe){display:none!important}
 .inf-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:820px;margin:0 auto 12px}
@@ -1497,6 +1504,44 @@ function vOf(evs,e,tid){
   var w=null,d0=dPlus(e.date,-90);evs.forEach(function(x){var p=x.vals&&x.vals.t_peso;if(x.date&&x.date<=e.date&&x.date>=d0&&typeof p==="number"&&p>0)w=p;});
   return w?r2(f/w):null;
 }
+/* Métricas derivadas del resultado de un test (para el informe y el detalle de Mis tests) */
+function metricas(evs,e,id){
+  var G=9.81,v=vOf(evs,e,id);if(v==null)return [];
+  var cerca=function(tid,dias){var r=null,d0=dPlus(e.date||"0000-01-01",-(dias||90));evs.forEach(function(x){var q=x.vals&&x.vals[tid];if(typeof q==="number"&&x.date&&x.date<=e.date&&x.date>=d0)r=q;});return r;};
+  var mismo=function(tid){var q=e.vals&&e.vals[tid];return typeof q==="number"?q:null;};
+  var f1=function(x){return num(Math.round(x*10)/10);},f2=function(x){return num(Math.round(x*100)/100);},f0=function(x){return num(Math.round(x));};
+  var peso=cerca("t_peso",120),talla=cerca("t_talla",400),m=[];
+  var vuelo=function(hcm){return 2*Math.sqrt(2*(hcm/100)/G);},vdesp=function(hcm){return Math.sqrt(2*G*hcm/100);};
+  if(id==="t_cmj"){
+    m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
+    if(peso){var P=60.7*v+45.3*peso-2055;m.push(["Potencia estimada",f0(P)+" W"],["Potencia por kilo",f1(P/peso)+" W/kg"]);}
+    var rm=mismo("t_cmj_rsim");if(rm!=null)m.push(["RSI modificado",f2(rm)]);
+  }else if(id==="t_dj"){
+    var rsi=mismo("t_dj_rsi");
+    if(rsi){m.push(["RSI",f2(rsi)],["Tiempo de contacto",f0(v/100/rsi*1000)+" ms"]);}
+    m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
+  }else if(id==="t_cmj_d"||id==="t_cmj_i"){
+    var otro=mismo(id==="t_cmj_d"?"t_cmj_i":"t_cmj_d"),bil=mismo("t_cmj");
+    if(otro!=null){var dd=id==="t_cmj_d"?v:otro,ii=id==="t_cmj_d"?otro:v,a=Math.abs(dd-ii)/Math.max(dd,ii)*100;
+      m.push([id==="t_cmj_d"?"Pierna izquierda":"Pierna derecha",f1(otro)+" cm"],["Diferencia entre piernas",f1(a)+"%"],["Pierna más débil",dd===ii?"Iguales":(dd<ii?"Derecha":"Izquierda")]);
+      if(bil)m.push(["Dos piernas ÷ suma de una pierna",f0(bil/(dd+ii)*100)+"%"]);}
+    m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"]);
+  }else if(id==="t_imtp"){
+    m.push(["En kilos fuerza",f0(v/G)+" kgf"]);
+    if(peso)m.push(["Relativo al peso",f1(v/peso)+" N/kg"],["Veces su peso corporal",f2(v/(peso*G))+" veces"]);
+  }else if(id==="t_v10"){
+    var ms=10/v,kh=36/v;m.push(["Velocidad",f2(ms)+" m/s"],["Velocidad máxima (VMS)",f1(kh)+" km/h"]);
+    var vift=cerca("t_ift",120);if(vift){var vam=vift/1.2;m.push(["VAM estimada",f1(vam)+" km/h"],["Reserva de velocidad (VMS − VAM)",f1(kh-vam)+" km/h"]);}
+  }else if(id==="t_ift"){
+    var vam2=v/1.2,sp=Math.round(3600/vam2);
+    m.push(["Etapa alcanzada",f0((v-10)/0.5+1)+" (arranca en 10 km/h)"],["VAM estimada",f1(vam2)+" km/h"],["Ritmo a la VAM",Math.floor(sp/60)+":"+("0"+sp%60).slice(-2)+" min/km"],["Pasada de 15 s al 95%",f0(v*0.95/3.6*15)+" m"]);
+  }
+  return m;
+}
+function metricasHtml(evs,e,id,cls){
+  var m=metricas(evs,e,id);if(!m.length)return "";
+  return '<dl class="'+cls+'">'+m.map(function(x){return '<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>';}).join("")+'</dl>';
+}
 function withRel(tests){var o=[];tests.forEach(function(t){o.push(t);if(t.id==="t_imtp")o.push(REL);});return o;}
 var TDESC={
   t_imtp:"Fuerza máxima tirando de una barra fija. Es tu fuerza total, sin importar cuánto pesás. Por qué importa: la fuerza es la base de todo lo demás; con más fuerza se acelera, se frena y se salta mejor, se gana en el contacto y en la lucha por la bocha, y el cuerpo tolera mejor las cargas, lo que ayuda a prevenir lesiones.",
@@ -2621,7 +2666,7 @@ function informeHtml(o){
       var t=tmap[id],u=t.unit||"",w=evs.filter(function(e){return inW(e)&&vOf(evs,e,id)!=null;}),L=w[w.length-1],v=vOf(evs,L,id);
       var prev=evs.filter(function(e){return e.date&&e.date<ini&&vOf(evs,e,id)!=null;}).pop();
       var neu=MT_NEUTRO.test(id),av=neu?null:prom[id];
-      h+='<div class="inf-c"><div class="inf-n">'+esc(t.name||id)+'</div><div class="inf-v">'+esc(num(v))+(u?' <small>'+esc(u)+'</small>':'')+'</div>';
+      h+='<div class="inf-c"><div class="inf-n">'+esc(t.name||id)+'</div><div class="inf-v">'+esc(num(v))+(u?' <small>'+esc(u)+'</small>':'')+'</div>'+metricasHtml(evs,L,id,"inf-m");
       if(av!=null){var pc=av?Math.round((v-av)/Math.abs(av)*1000)/10:0,mej=MT_MENOS[id]?pc<0:pc>0;
         h+='<div class="inf-l">Promedio del equipo: <b>'+esc(num(av))+(u?' '+esc(u):'')+'</b>'+(pc?' · <span class="'+(mej?'up':'down')+'">'+(mej?'mejor':'por debajo')+' ('+(pc>0?'+':'')+num(pc)+'%)</span>':'')+'</div>';}
       if(prev){var pv=vOf(evs,prev,id),d=r2(v-pv),mj=MT_MENOS[id]?d<0:d>0;
@@ -2707,13 +2752,15 @@ function mtPar(pr,tmap,ev){
   var dd=A1.length?A1[A1.length-1]:null,zz=B1.length?B1[B1.length-1]:null,as="";
   if(dd&&zz&&dd.d===zz.d&&dd.v>0&&zz.v>0){var a=Math.round(Math.abs(dd.v-zz.v)/Math.max(dd.v,zz.v)*1000)/10;as='<span class="small'+(a>=10?' low':'')+'">Diferencia entre lados: '+num(a)+'%'+(dd.v===zz.v?'':dd.v>zz.v?' (derecha mayor)':' (izquierda mayor)')+'</span>';}
   var f=(dd||zz).d;
-  return '<div class="mtc mtw"><span class="ct">'+esc(pr[2])+'</span><span class="small muted">'+esc(f?fechaCorta(f):"sin fecha")+'</span><div class="mtpair">'+side("Derecha",pr[0],A1)+side("Izquierda",pr[1],B1)+'</div>'+as+(pr[0]==="t_cmj_d"?tdesc("t_cmj_par"):"")+'</div>';
+  return '<div class="mtc mtw"><span class="ct">'+esc(pr[2])+'</span><span class="small muted">'+esc(f?fechaCorta(f):"sin fecha")+'</span><div class="mtpair">'+side("Derecha",pr[0],A1)+side("Izquierda",pr[1],B1)+'</div>'+as+(pr[0]==="t_cmj_d"?'<details class="mtmore"><summary>Ver detalle</summary>'+tdesc("t_cmj_par")+'</details>':"")+'</div>';
 }
 function mtCard(t,ev){
   var pts=mtSerie(t.id,ev),L=pts[pts.length-1],u=t.unit||"",ch=MT_NEUTRO.test(t.id)?mtChartOld(pts,u,t.name||""):mtChart(pts,u,t.name||"",t.id);
-  var h='<div class="mtc'+(ch?' mtw':'')+'"><span class="ct">'+esc(t.name||t.id)+'</span><b class="mtv">'+esc(num(L.v))+(u?' <small>'+esc(u)+'</small>':'')+'</b><span class="small muted">'+esc(L.d?fechaCorta(L.d):"sin fecha")+'</span>';
-  h+=mtVsEq(t.id,L.v,u);
-  h+=mtDelta(t.id,pts,u,false)+ch+tdesc(t.id);
+  var eL=ev.filter(function(e){return vOf(ev,e,t.id)!=null;}).pop(),met=eL?metricasHtml(ev,eL,t.id,"mtm"):"";
+  var h='<div class="mtc"><span class="ct">'+esc(t.name||t.id)+'</span><b class="mtv">'+esc(num(L.v))+(u?' <small>'+esc(u)+'</small>':'')+'</b>';
+  h+=mtDelta(t.id,pts,u,true);
+  var mas=met+mtVsEq(t.id,L.v,u)+ch+tdesc(t.id);
+  if(mas)h+='<details class="mtmore"><summary>Ver detalle</summary><span class="small muted">'+esc(L.d?fechaCorta(L.d):"sin fecha")+'</span>'+mas+'</details>';
   return h+'</div>';
 }
 function sendAth(){
