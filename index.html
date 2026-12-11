@@ -1973,8 +1973,8 @@ function rankComps(){
 }
 /* Grupos de competencia: la Sub 19 compite junto con el Plantel Superior */
 function rankGroups(){
-  var cats=S.config.cats||[],sup=cats.filter(function(c){return /plantel\s*superior/i.test(c.name||"");})[0],gs=[],in19={};
-  if(sup)cats.forEach(function(c){if(c.id!==sup.id&&/sub\s*-?\s*19/i.test(c.name||""))in19[c.id]=1;});
+  var cats=S.config.cats||[],sup=cats.filter(function(c){return /superior/i.test(c.name||"");})[0]||cats.filter(function(c){return /primera|intermedia/i.test(c.name||"");})[0],gs=[],in19={};
+  if(sup)cats.forEach(function(c){if(c.id!==sup.id&&/(sub|u)\s*-?\s*19/i.test(c.name||""))in19[c.id]=1;});
   cats.forEach(function(c){if(in19[c.id])return;var g=[c];if(sup&&c.id===sup.id)cats.forEach(function(x){if(in19[x.id])g.push(x);});gs.push(g);});
   return gs;
 }
