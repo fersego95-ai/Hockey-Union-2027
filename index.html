@@ -1521,7 +1521,7 @@ function metricas(evs,e,id){
   }else if(id==="t_dj"){
     var rsi=mismo("t_dj_rsi"),rsim=mismo("t_dj_rsim"),tc=mismo("t_dj_tc");
     if(tc==null&&rsim)tc=v/100/rsim*1000;
-    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",tc?f0(tc)+" ms":"Sin dato"]);
+    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",tc?f0(tc)+" ms":"Sin dato"]);if(rsim)m.push(["RSI modificado",f2(rsim)+" m/s"]);
   }else if(id==="t_cmj_d"||id==="t_cmj_i"){
     var otro=mismo(id==="t_cmj_d"?"t_cmj_i":"t_cmj_d"),bil=mismo("t_cmj");
     if(otro!=null){var dd=id==="t_cmj_d"?v:otro,ii=id==="t_cmj_d"?otro:v,a=Math.abs(dd-ii)/Math.max(dd,ii)*100;
@@ -2699,7 +2699,7 @@ function informeAbrir(o){
 }
 /* ---------- Mis tests (jugadora) ---------- */
 /* RSI y tiempo de contacto del drop jump se muestran dentro de la tarjeta del drop jump */
-var MT_JUNTOS={t_dj_rsi:1,t_dj_tc:1};
+var MT_JUNTOS={t_dj_rsi:1,t_dj_tc:1,t_dj_rsim:1};
 var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_rsi","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi","t_dj_rsim","t_dj_tc"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
 var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1,t_dj_tc:1};
 function misTests(){
