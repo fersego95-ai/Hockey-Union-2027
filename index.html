@@ -1518,8 +1518,7 @@ function metricas(evs,e,id){
     var rm=mismo("t_cmj_rsim");if(rm!=null)m.push(["RSI modificado",f2(rm)]);
   }else if(id==="t_dj"){
     var rsi=mismo("t_dj_rsi");
-    if(rsi){m.push(["RSI",f2(rsi)],["Tiempo de contacto",f0(v/100/rsi*1000)+" ms"]);}
-    m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
+    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",rsi?f0(v/100/rsi*1000)+" ms":"Sin dato"]);
   }else if(id==="t_cmj_d"||id==="t_cmj_i"){
     var otro=mismo(id==="t_cmj_d"?"t_cmj_i":"t_cmj_d"),bil=mismo("t_cmj");
     if(otro!=null){var dd=id==="t_cmj_d"?v:otro,ii=id==="t_cmj_d"?otro:v,a=Math.abs(dd-ii)/Math.max(dd,ii)*100;
