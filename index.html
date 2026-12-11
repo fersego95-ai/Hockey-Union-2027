@@ -1338,13 +1338,14 @@ function normTok(x){return String(x||"").toLowerCase().normalize("NFD").replace(
 function histPeople(){var m={},o=[];HIST.forEach(function(r){if(!m[r.n]){m[r.n]={n:r.n,recs:[]};o.push(m[r.n]);}m[r.n].recs.push(r);});return o;}
 function histMatch(){
   return histPeople().map(function(h){
-    var t=normTok(h.n),fn=t[0]||"",sur=t.slice(1),strong=[],weak=[];
+    var t=normTok(h.n),fn=t[0]||"",sur=t.slice(1),strong=[],weak=[],ex=null;
     Object.keys(P).forEach(function(id){
       var pt=normTok(P[id].name);if(!sur.length||pt.indexOf(sur[0])<0)return;
       var rest=pt.filter(function(x){return sur.indexOf(x)<0;});
       if(rest.some(function(x){return x.slice(0,3)===fn.slice(0,3);}))strong.push(id);else weak.push(id);
     });
-    var sel=strong.length===1?strong[0]:"";
+    if(strong.length>1){var ex=strong.filter(function(id){return normTok(P[id].name).indexOf(fn)>=0;});if(ex.length===1)strong=ex.concat(strong.filter(function(id){return id!==ex[0];}));else ex=[];}
+    var sel=strong.length===1||(ex&&ex.length===1)?strong[0]:"";
     return {n:h.n,recs:h.recs,cands:strong.concat(weak),sel:sel,check:!strong.length&&weak.length>0};
   });
 }
