@@ -2658,7 +2658,7 @@ function informeHtml(o){
   evs.forEach(function(e){if(e.date&&ids.some(function(i){return vOf(evs,e,i)!=null;}))fechas.push(e.date);});
   if(!fechas.length)return null;
   var fin=fechas.sort().pop(),ini=dPlus(fin,-6),inW=function(e){return e.date&&e.date>=ini&&e.date<=fin;};
-  var grupos=MT_GR.map(function(g){return [g[0],g[1].filter(function(i){return evs.some(function(e){return inW(e)&&vOf(evs,e,i)!=null;});})];}).filter(function(g){return g[1].length;});
+  var grupos=MT_GR.map(function(g){return [g[0],g[1].filter(function(i){return !MT_JUNTOS[i]&&evs.some(function(e){return inW(e)&&vOf(evs,e,i)!=null;});})];}).filter(function(g){return g[1].length;});
   var desdeW=evs.filter(inW).map(function(e){return e.date;}).sort()[0];
   var crest=$("img.crest"),h='<div class="inf-pg">';
   h+='<div class="inf-hd">'+(crest?'<img src="'+crest.src+'" alt="">':'')+'<div><div class="inf-t">'+esc(o.name||"")+'</div><div class="inf-s">Informe de evaluación'+(o.cat?' · '+esc(o.cat):'')+'</div><div class="inf-s">'+(desdeW===fin?esc(largo(dLoc(fin)))+' de '+fin.slice(0,4):'Del '+esc(fechaCorta(desdeW))+' al '+esc(fechaCorta(fin)))+'</div></div></div>';
@@ -2698,6 +2698,8 @@ function informeAbrir(o){
     if(b.id==="inf-x"){d.remove();document.body.classList.remove("inf-on");}});
 }
 /* ---------- Mis tests (jugadora) ---------- */
+/* RSI y tiempo de contacto del drop jump se muestran dentro de la tarjeta del drop jump */
+var MT_JUNTOS={t_dj_rsi:1,t_dj_tc:1};
 var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_rsi","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi","t_dj_rsim","t_dj_tc"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
 var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1,t_dj_tc:1};
 function misTests(){
@@ -2709,7 +2711,7 @@ function misTests(){
   if(!ids.length)return '<div><h2>Mis tests</h2><p class="muted">Todavía no tenés tests cargados. Cuando te evalúen, acá vas a ver tus resultados, cómo cambiaron y tu evolución.</p></div>';
   var last=ev.filter(function(e){return e.date&&ids.some(function(i){return typeof (e.vals||{})[i]==="number";});}).pop();
   var h='<div><h2>Mis tests</h2><div class="row" style="margin:6px 0"><button type="button" class="b pri" id="ath-inf">Descargar mi informe</button></div><p class="muted">'+(last?'Última evaluación: <b>'+esc(largo(dLoc(last.date)))+' de '+last.date.slice(0,4)+'</b>. ':'')+'Cada resultado se compara con tu medición anterior.</p></div>';
-  var used={},grupos=MT_GR.map(function(g){return [g[0],g[1].filter(function(i){used[i]=1;return ids.indexOf(i)>=0;})];});
+  var used={},grupos=MT_GR.map(function(g){return [g[0],g[1].filter(function(i){used[i]=1;return !MT_JUNTOS[i]&&ids.indexOf(i)>=0;})];});
   var otros=ids.filter(function(i){return !used[i];});if(otros.length)grupos.push(["Otros",otros]);
   grupos.forEach(function(g){
     if(!g[1].length)return;
