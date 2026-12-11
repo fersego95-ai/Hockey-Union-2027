@@ -1281,7 +1281,7 @@ function renderSettings(){
        '<button type="button" class="b danger" data-act="del-test">Quitar</button></div>';
   });
   h+='<div class="row"><button type="button" class="b" data-act="add-test">Agregar test</button><button type="button" class="b" data-act="bateria">Usar batería de evaluación 2026</button></div>'+
-     '<span class="small muted">La batería deja: peso, talla, perímetro de abdomen, perímetros de bíceps, cuádriceps y gemelo por lado, CMJ (con las dos piernas y a una pierna, der. e izq.), drop jump, IMTP, 30 m y 30-15 IFT. Los tests que ya tengan resultados cargados no se borran.</span></div>';
+     '<span class="small muted">La batería deja: peso, talla, perímetro de abdomen, perímetros de bíceps, cuádriceps y gemelo por lado, CMJ (con las dos piernas y a una pierna, der. e izq.), drop jump, IMTP, 10 m lanzados y 30-15 IFT. Los tests que ya tengan resultados cargados no se borran.</span></div>';
   h+=staffHtml();
   h+=histImpHtml();
   h+='<div class="list"><span class="lab">Datos</span><p class="small muted">Descargá una copia de todo (plan, planteles y tests) o cargá una copia guardada.</p>'+
@@ -1297,8 +1297,8 @@ function isoToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 var HIST=[],HMETA={};
 var BATL=[["t_peso","Peso","kg"],["t_talla","Talla","m"],["t_pabd","Perímetro abdomen","cm"],
   ["t_pbic_d","Perímetro bíceps der.","cm"],["t_pbic_i","Perímetro bíceps izq.","cm"],["t_pcua_d","Perímetro cuádriceps der.","cm"],["t_pcua_i","Perímetro cuádriceps izq.","cm"],["t_pgem_d","Perímetro gemelo der.","cm"],["t_pgem_i","Perímetro gemelo izq.","cm"],
-  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_dj","Drop jump","cm"],["t_imtp","IMTP (fuerza isométrica)","N"],["t_s30","Sprint 30 m","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
-var BAT={};BATL.forEach(function(x){BAT[x[0]]=[x[1],x[2]];});
+  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_dj","Drop jump","cm"],["t_imtp","IMTP (fuerza isométrica)","N"],["t_v10","10 m lanzados","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
+var BAT={};BATL.forEach(function(x){BAT[x[0]]=[x[1],x[2]];});BAT.t_s30=["Sprint 30 m","s"];
 var PARES=[["t_pbic_d","t_pbic_i","Perímetro de bíceps"],["t_pcua_d","t_pcua_i","Perímetro de cuádriceps"],["t_pgem_d","t_pgem_i","Perímetro de gemelo"],["t_cmj_d","t_cmj_i","CMJ a una pierna"]];
 function asimHtml(pl){
   var ev=sortedEvals(pl),rows=[];
@@ -1671,7 +1671,7 @@ $("#sec-settings").addEventListener("click",function(e){
     if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro? Reemplazar las fases";return;}
     c.start="2026-12-07";
     c.phases=[
-      {id:"q1",name:"Post temporada: evaluación y trabajo",weeks:2,tone:2,goal:"Semana 1 (7 al 11/12): evaluación. Día 1: peso, talla, perímetros, CMJ con las dos piernas y a una pierna, drop jump y 30 m. Día 2, al menos 48 h después: 30-15 IFT. Semana 2: fuerza general y compensatoria según las asimetrías, carrera continua extensiva y tempo suave."},
+      {id:"q1",name:"Post temporada: evaluación y trabajo",weeks:2,tone:2,goal:"Semana 1 (7 al 11/12): evaluación. Día 1: peso, talla, perímetros, CMJ con las dos piernas y a una pierna, drop jump y 10 m lanzados. Día 2, al menos 48 h después: 30-15 IFT. Semana 2: fuerza general y compensatoria según las asimetrías, carrera continua extensiva y tempo suave."},
       {id:"q2",name:"Receso con plan individual",weeks:3,tone:3,goal:"Del 21/12 al 10/1, cada jugadora por su cuenta: 2 carreras continuas extensivas (por debajo del 70% de la VAM) y 1 o 2 sesiones de intervalos largos (8 a 12 × 1 min al 100–110% de la VAM, 2 min caminando) por semana, más fuerza en casa. VAM ≈ VIFT ÷ 1,2."},
       {id:"q3",name:"Pretemporada general",weeks:3,tone:4,goal:"Arranca el jueves 14/1. Intervalos cortos con cambio de dirección por % de VIFT (30-15 y 15-15 al 90–100%), sprints en cuesta y fuerza base. Grupos G1 a G5 según la VIFT."},
       {id:"q4",name:"Pretemporada específica",weeks:3,tone:5,goal:"Intervalos de sprint (SIT) y sprints repetidos (RSA), fuerza-potencia. El acondicionamiento pasa a hacerse con palo y bocha."},
@@ -1942,7 +1942,7 @@ function reclamos(q){
   });
 }
 /* Competencias: rankings por categoría, publicados para las deportistas */
-var COMPS=[["asist","Más entrenamientos","entren.",false],["t_cmj","Salta más (CMJ)","cm",false],["t_dj","Drop jump","cm",false],["t_imtp","Más fuerte (IMTP relativo al peso)","N/kg",false,"rel"],["t_s30","Más rápida (30 m)","s",true],["t_ift","Más resistente (30-15 IFT)","km/h",false]];
+var COMPS=[["asist","Más entrenamientos","entren.",false],["t_cmj","Salta más (CMJ)","cm",false],["t_dj","Drop jump","cm",false],["t_imtp","Más fuerte (IMTP relativo al peso)","N/kg",false,"rel"],["t_v10","Más rápida (10 m lanzados)","s",true],["t_ift","Más resistente (30-15 IFT)","km/h",false]];
 var RK=null,rkT=null;
 function rankComps(){
   var tids=(S.config.tests||[]).map(function(t){return t.id;});
@@ -2478,8 +2478,8 @@ function pushRefrescar(){
   pushToken().then(function(tok){var old=null;try{old=localStorage.getItem("pushTok");}catch(e){}if(tok&&tok!==old)return pushGuardar(tok);}).catch(function(){});
 }
 /* ---------- Mis tests (jugadora) ---------- */
-var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_d","t_cmj_i","t_dj"]],["Fuerza",["t_imtp"]],["Velocidad y resistencia",["t_s30","t_ift"]]];
-var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_s30:1};
+var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_d","t_cmj_i","t_dj"]],["Fuerza",["t_imtp"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
+var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1};
 function misTests(){
   var ev=(A.info.evals||[]).slice().sort(function(a,b){return (a.date||"")<(b.date||"")?-1:1;});
   var tests=((A.pub&&A.pub.tests)||[]).slice(),tmap={};tests.forEach(function(t){tmap[t.id]=t;});
