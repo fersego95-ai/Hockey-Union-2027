@@ -1321,7 +1321,7 @@ function isoToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 var HIST=[],HMETA={};
 var BATL=[["t_peso","Peso","kg"],["t_talla","Talla","m"],["t_pabd","Perímetro abdomen","cm"],
   ["t_pbic_d","Perímetro bíceps der.","cm"],["t_pbic_i","Perímetro bíceps izq.","cm"],["t_pcua_d","Perímetro cuádriceps der.","cm"],["t_pcua_i","Perímetro cuádriceps izq.","cm"],["t_pgem_d","Perímetro gemelo der.","cm"],["t_pgem_i","Perímetro gemelo izq.","cm"],
-  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_cmj_rsim","CMJ RSI modificado",""],["t_cmj_rsi","CMJ RSI",""],["t_dj","Drop jump","cm"],["t_dj_rsi","Drop jump RSI",""],["t_dj_rsim","Drop jump RSI modificado","m/s"],["t_imtp","IMTP (fuerza isométrica)","N"],["t_v10","10 m lanzados","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
+  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_cmj_rsim","CMJ RSI modificado",""],["t_cmj_rsi","CMJ RSI",""],["t_dj","Drop jump","cm"],["t_dj_rsi","Drop jump RSI",""],["t_dj_rsim","Drop jump RSI modificado","m/s"],["t_dj_tc","Drop jump tiempo de contacto","ms"],["t_imtp","IMTP (fuerza isométrica)","N"],["t_v10","10 m lanzados","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
 var BAT={};BATL.forEach(function(x){BAT[x[0]]=[x[1],x[2]];});BAT.t_s30=["Sprint 30 m","s"];
 var PARES=[["t_pbic_d","t_pbic_i","Perímetro de bíceps"],["t_pcua_d","t_pcua_i","Perímetro de cuádriceps"],["t_pgem_d","t_pgem_i","Perímetro de gemelo"],["t_cmj_d","t_cmj_i","CMJ a una pierna"]];
 function asimHtml(pl){
@@ -1519,8 +1519,9 @@ function metricas(evs,e,id){
     if(peso){var P=60.7*v+45.3*peso-2055;m.push(["Potencia estimada",f0(P)+" W"],["Potencia por kilo",f1(P/peso)+" W/kg"]);}
     var rm=mismo("t_cmj_rsim");if(rm!=null)m.push(["RSI modificado",f2(rm)]);
   }else if(id==="t_dj"){
-    var rsi=mismo("t_dj_rsi");
-    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",rsi?f0(v/100/rsi*1000)+" ms":"Sin dato"]);
+    var rsi=mismo("t_dj_rsi"),rsim=mismo("t_dj_rsim"),tc=mismo("t_dj_tc");
+    if(tc==null&&rsim)tc=v/100/rsim*1000;
+    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",tc?f0(tc)+" ms":"Sin dato"]);
   }else if(id==="t_cmj_d"||id==="t_cmj_i"){
     var otro=mismo(id==="t_cmj_d"?"t_cmj_i":"t_cmj_d"),bil=mismo("t_cmj");
     if(otro!=null){var dd=id==="t_cmj_d"?v:otro,ii=id==="t_cmj_d"?otro:v,a=Math.abs(dd-ii)/Math.max(dd,ii)*100;
@@ -1550,6 +1551,7 @@ var TDESC={
   t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Por qué importa: refleja la potencia de las piernas, la misma que usás en las salidas, los primeros pasos de un sprint y los duelos. Además es un test rápido para seguir cómo responde tu cuerpo al entrenamiento a lo largo de la temporada.",
   t_cmj_rsim:"Altura del salto dividida por el tiempo que tardás en hacerlo. Por qué importa: en hockey casi nunca hay tiempo para cargar un salto o un arranque; lo que cuenta es producir fuerza rápido. Dos jugadoras pueden saltar lo mismo, pero la que lo hace en menos tiempo es más explosiva en las salidas y los cambios de ritmo. También sirve para detectar cansancio: si baja de golpe, el cuerpo está cargado.",
   t_cmj_rsi:"Tiempo en el aire dividido por el tiempo de impulso. Por qué importa: igual que el RSI modificado, muestra si usás bien la fuerza en poco tiempo. Cuanto más alto, más rápido y eficiente es tu impulso en arranques y saltos.",
+  t_dj_tc:"Tiempo que pasás en el piso entre que caés del cajón y volvés a saltar, en milisegundos: menos es mejor. Por qué importa: en hockey los apoyos son cortos al frenar, cambiar de dirección o salir rápido; un contacto corto muestra que tus piernas absorben y devuelven la fuerza como un resorte.",
   t_dj_rsim:"Altura del rebote (en metros) dividida por el tiempo en el piso. Por qué importa: igual que el RSI, mide qué tan buen resorte son tus piernas al frenar y volver a impulsarte, clave en cambios de dirección y frenadas. Usa la altura en lugar del tiempo en el aire.",
   t_cmj_par:"El mismo salto con una sola pierna. Por qué importa: en hockey casi todo se hace apoyada en una pierna (arranques, frenadas, cambios de dirección). Una diferencia de 10% o más entre lados conviene trabajarla, porque sobrecarga la pierna más débil y aumenta el riesgo de lesión.",
   t_dj:"Caés desde un cajón y rebotás lo más alto posible. Es la altura del rebote. Por qué importa: muestra cuánto podés aprovechar la caída para volver a impulsarte, como al frenar y salir. Se interpreta junto con el RSI y el tiempo de contacto.",
@@ -2696,8 +2698,8 @@ function informeAbrir(o){
     if(b.id==="inf-x"){d.remove();document.body.classList.remove("inf-on");}});
 }
 /* ---------- Mis tests (jugadora) ---------- */
-var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_rsi","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi","t_dj_rsim"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
-var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1};
+var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_rsi","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi","t_dj_rsim","t_dj_tc"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
+var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1,t_dj_tc:1};
 function misTests(){
   var ev=(A.info.evals||[]).slice().sort(function(a,b){return (a.date||"")<(b.date||"")?-1:1;});
   var tests=((A.pub&&A.pub.tests)||[]).slice(),tmap={};tests.forEach(function(t){tmap[t.id]=t;});
@@ -3365,7 +3367,7 @@ function migV10(){
     var used=Object.keys(P).some(function(k){return (P[k].evals||[]).some(function(e){return e.vals&&typeof e.vals.t_s30==="number";});});
     if(i<0)t.push(nt);else if(used)t.splice(i,0,nt);else t[i]=nt;ch=true;
   }
-  [["t_cmj_rsim","t_cmj"],["t_cmj_rsi","t_cmj_rsim"],["t_dj_rsi","t_dj"],["t_dj_rsim","t_dj_rsi"]].forEach(function(q){if(idx(q[0])>=0)return;var j=idx(q[1]),nt={id:q[0],name:BAT[q[0]][0],unit:BAT[q[0]][1]};if(j<0)t.push(nt);else t.splice(j+1,0,nt);ch=true;});
+  [["t_cmj_rsim","t_cmj"],["t_cmj_rsi","t_cmj_rsim"],["t_dj_rsi","t_dj"],["t_dj_rsim","t_dj_rsi"],["t_dj_tc","t_dj_rsim"]].forEach(function(q){if(idx(q[0])>=0)return;var j=idx(q[1]),nt={id:q[0],name:BAT[q[0]][0],unit:BAT[q[0]][1]};if(j<0)t.push(nt);else t.splice(j+1,0,nt);ch=true;});
   if(!ch)return;
   dirty("config");
   try{renderSettings();renderRoster();}catch(e){}
