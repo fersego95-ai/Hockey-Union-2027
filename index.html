@@ -1499,18 +1499,18 @@ function vOf(evs,e,tid){
 }
 function withRel(tests){var o=[];tests.forEach(function(t){o.push(t);if(t.id==="t_imtp")o.push(REL);});return o;}
 var TDESC={
-  t_imtp:"Fuerza máxima tirando de una barra fija. Es tu fuerza total, sin importar cuánto pesás.",
-  t_imtp_rel:"La misma fuerza dividida por tu peso. Permite comparar jugadoras de distinto peso: es la fuerza que tenés para mover tu propio cuerpo (correr, frenar, saltar).",
-  t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Mide la potencia de las piernas.",
+  t_imtp:"Fuerza máxima tirando de una barra fija. Es tu fuerza total, sin importar cuánto pesás. Por qué importa: la fuerza es la base de todo lo demás; con más fuerza se acelera, se frena y se salta mejor, se gana en el contacto y en la lucha por la bocha, y el cuerpo tolera mejor las cargas, lo que ayuda a prevenir lesiones.",
+  t_imtp_rel:"La misma fuerza dividida por tu peso. Por qué importa: en la cancha tenés que mover tu propio cuerpo, así que lo que cuenta es cuánta fuerza tenés por cada kilo. Permite comparar jugadoras de distinto peso y es la que más se relaciona con arrancar, frenar y cambiar de dirección rápido.",
+  t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Por qué importa: refleja la potencia de las piernas, la misma que usás en las salidas, los primeros pasos de un sprint y los duelos. Además es un test rápido para seguir cómo responde tu cuerpo al entrenamiento a lo largo de la temporada.",
   t_cmj_rsim:"Altura del salto dividida por el tiempo que tardás en hacerlo. Por qué importa: en hockey casi nunca hay tiempo para cargar un salto o un arranque; lo que cuenta es producir fuerza rápido. Dos jugadoras pueden saltar lo mismo, pero la que lo hace en menos tiempo es más explosiva en las salidas y los cambios de ritmo. También sirve para detectar cansancio: si baja de golpe, el cuerpo está cargado.",
   t_cmj_rsi:"Tiempo en el aire dividido por el tiempo de impulso. Por qué importa: igual que el RSI modificado, muestra si usás bien la fuerza en poco tiempo. Cuanto más alto, más rápido y eficiente es tu impulso en arranques y saltos.",
   t_dj_rsim:"Altura del rebote (en metros) dividida por el tiempo en el piso. Por qué importa: igual que el RSI, mide qué tan buen resorte son tus piernas al frenar y volver a impulsarte, clave en cambios de dirección y frenadas. Usa la altura en lugar del tiempo en el aire.",
-  t_cmj_par:"El mismo salto con una sola pierna. Compara cada lado: una diferencia de 10% o más conviene trabajarla.",
-  t_dj:"Caés desde un cajón y rebotás lo más alto posible. Es la altura del rebote.",
+  t_cmj_par:"El mismo salto con una sola pierna. Por qué importa: en hockey casi todo se hace apoyada en una pierna (arranques, frenadas, cambios de dirección). Una diferencia de 10% o más entre lados conviene trabajarla, porque sobrecarga la pierna más débil y aumenta el riesgo de lesión.",
+  t_dj:"Caés desde un cajón y rebotás lo más alto posible. Es la altura del rebote. Por qué importa: muestra cuánto podés aprovechar la caída para volver a impulsarte, como al frenar y salir. Se interpreta junto con el RSI y el tiempo de contacto.",
   t_dj_rsi:"Tiempo en el aire dividido por el tiempo en el piso. Por qué importa: mide la capacidad reactiva, que es usar el rebote de músculos y tendones como un resorte. En hockey es lo que te permite frenar y salir para otro lado, esquivar y cambiar de dirección rápido. Un RSI alto con poco tiempo de contacto indica piernas rápidas y eficientes.",
-  t_v10:"Tiempo en 10 metros corriendo ya lanzada. Mide tu velocidad máxima: menos tiempo es mejor.",
-  t_s30:"Tiempo en 30 metros saliendo de parada. Menos tiempo es mejor.",
-  t_ift:"Carreras de ida y vuelta de 30 s con 15 s de pausa, cada vez más rápido. Mide la resistencia para esfuerzos repetidos como en el partido; la VIFT es la velocidad a la que llegaste."
+  t_v10:"Tiempo en 10 metros corriendo ya lanzada. Mide tu velocidad máxima: menos tiempo es mejor. Por qué importa: define quién llega primero a la bocha, gana una espalda o recupera en defensa. Además, cuanto más alta es tu velocidad máxima, más cómodas te quedan las carreras rápidas del partido.",
+  t_s30:"Tiempo en 30 metros saliendo de parada. Menos tiempo es mejor. Por qué importa: combina la aceleración y la velocidad, clave para llegar primero en las jugadas.",
+  t_ift:"Carreras de ida y vuelta de 30 s con 15 s de pausa, cada vez más rápido. La VIFT es la velocidad a la que llegaste. Por qué importa: el hockey es intermitente, con piques, frenadas y poca pausa; este test mide justamente la capacidad de repetir esfuerzos y recuperarte. Con tu VIFT se arman tus intervalos de entrenamiento a tu medida."
 };
 function tdesc(id){return TDESC[id]?'<span class="small muted tdesc">'+esc(TDESC[id])+'</span>':"";}
 function teamSerie(catIds,tid){
