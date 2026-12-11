@@ -1281,7 +1281,7 @@ function renderSettings(){
        '<button type="button" class="b danger" data-act="del-test">Quitar</button></div>';
   });
   h+='<div class="row"><button type="button" class="b" data-act="add-test">Agregar test</button><button type="button" class="b" data-act="bateria">Usar batería de evaluación 2026</button></div>'+
-     '<span class="small muted">La batería deja: peso, talla, perímetro de abdomen, perímetros de bíceps, cuádriceps y gemelo por lado, CMJ (con las dos piernas y a una pierna, der. e izq.), drop jump, IMTP, 10 m lanzados y 30-15 IFT. Los tests que ya tengan resultados cargados no se borran.</span></div>';
+     '<span class="small muted">La batería deja: peso, talla, perímetro de abdomen, perímetros de bíceps, cuádriceps y gemelo por lado, CMJ (con las dos piernas y a una pierna, der. e izq.), RSI modificado del CMJ, drop jump con su RSI, IMTP, 10 m lanzados y 30-15 IFT. Los tests que ya tengan resultados cargados no se borran.</span></div>';
   h+=staffHtml();
   h+=histImpHtml();
   h+='<div class="list"><span class="lab">Datos</span><p class="small muted">Descargá una copia de todo (plan, planteles y tests) o cargá una copia guardada.</p>'+
@@ -1297,7 +1297,7 @@ function isoToday(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 var HIST=[],HMETA={};
 var BATL=[["t_peso","Peso","kg"],["t_talla","Talla","m"],["t_pabd","Perímetro abdomen","cm"],
   ["t_pbic_d","Perímetro bíceps der.","cm"],["t_pbic_i","Perímetro bíceps izq.","cm"],["t_pcua_d","Perímetro cuádriceps der.","cm"],["t_pcua_i","Perímetro cuádriceps izq.","cm"],["t_pgem_d","Perímetro gemelo der.","cm"],["t_pgem_i","Perímetro gemelo izq.","cm"],
-  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_dj","Drop jump","cm"],["t_imtp","IMTP (fuerza isométrica)","N"],["t_v10","10 m lanzados","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
+  ["t_cmj","CMJ","cm"],["t_cmj_d","CMJ pierna der.","cm"],["t_cmj_i","CMJ pierna izq.","cm"],["t_cmj_rsim","CMJ RSI modificado",""],["t_dj","Drop jump","cm"],["t_dj_rsi","Drop jump RSI",""],["t_imtp","IMTP (fuerza isométrica)","N"],["t_v10","10 m lanzados","s"],["t_ift","30-15 IFT (VIFT)","km/h"]];
 var BAT={};BATL.forEach(function(x){BAT[x[0]]=[x[1],x[2]];});BAT.t_s30=["Sprint 30 m","s"];
 var PARES=[["t_pbic_d","t_pbic_i","Perímetro de bíceps"],["t_pcua_d","t_pcua_i","Perímetro de cuádriceps"],["t_pgem_d","t_pgem_i","Perímetro de gemelo"],["t_cmj_d","t_cmj_i","CMJ a una pierna"]];
 function asimHtml(pl){
@@ -1474,10 +1474,32 @@ function chartCard(title,unit,pts,ref,refLab){
 }
 /* Estadísticas del equipo por fecha: rango (mínimo a máximo) y promedio de las jugadoras de esas categorías */
 function r2(v){return Math.round(v*100)/100;}
+/* Valor de un test en una evaluación. «t_imtp_rel» se calcula: IMTP ÷ peso de esa evaluación (o el último de los 90 días anteriores) */
+var REL={id:"t_imtp_rel",name:"IMTP relativo al peso",unit:"N/kg"};
+function vOf(evs,e,tid){
+  if(tid!=="t_imtp_rel"){var v=e.vals&&e.vals[tid];return typeof v==="number"?v:null;}
+  var f=e.vals&&e.vals.t_imtp;if(typeof f!=="number"||!e.date)return null;
+  var w=null,d0=dPlus(e.date,-90);evs.forEach(function(x){var p=x.vals&&x.vals.t_peso;if(x.date&&x.date<=e.date&&x.date>=d0&&typeof p==="number"&&p>0)w=p;});
+  return w?r2(f/w):null;
+}
+function withRel(tests){var o=[];tests.forEach(function(t){o.push(t);if(t.id==="t_imtp")o.push(REL);});return o;}
+var TDESC={
+  t_imtp:"Fuerza máxima tirando de una barra fija. Es tu fuerza total, sin importar cuánto pesás.",
+  t_imtp_rel:"La misma fuerza dividida por tu peso. Permite comparar jugadoras de distinto peso: es la fuerza que tenés para mover tu propio cuerpo (correr, frenar, saltar).",
+  t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Mide la potencia de las piernas.",
+  t_cmj_rsim:"Altura del salto dividida por el tiempo que tardás en hacerlo. Mide qué tan explosivo es tu salto: más alto y más rápido es mejor.",
+  t_cmj_par:"El mismo salto con una sola pierna. Compara cada lado: una diferencia de 10% o más conviene trabajarla.",
+  t_dj:"Caés desde un cajón y rebotás lo más alto posible. Es la altura del rebote.",
+  t_dj_rsi:"Altura del rebote dividida por el tiempo en el piso. Mide la capacidad reactiva: rebotar rápido y alto, como en un cambio de dirección o una frenada.",
+  t_v10:"Tiempo en 10 metros corriendo ya lanzada. Mide tu velocidad máxima: menos tiempo es mejor.",
+  t_s30:"Tiempo en 30 metros saliendo de parada. Menos tiempo es mejor.",
+  t_ift:"Carreras de ida y vuelta de 30 s con 15 s de pausa, cada vez más rápido. Mide la resistencia para esfuerzos repetidos como en el partido; la VIFT es la velocidad a la que llegaste."
+};
+function tdesc(id){return TDESC[id]?'<span class="small muted tdesc">'+esc(TDESC[id])+'</span>':"";}
 function teamSerie(catIds,tid){
   var m={};
   Object.keys(P).forEach(function(id){if(catIds.indexOf(P[id].cat)<0)return;
-    (P[id].evals||[]).forEach(function(e){var v=e.vals&&e.vals[tid];if(e.date&&typeof v==="number")(m[e.date]=m[e.date]||[]).push(v);});});
+    var evs=sortedEvals(P[id]);evs.forEach(function(e){var v=vOf(evs,e,tid);if(e.date&&v!=null)(m[e.date]=m[e.date]||[]).push(v);});});
   var o={};Object.keys(m).forEach(function(d){var a=m[d];if(a.length<2)return;o[d]={lo:Math.min.apply(null,a),hi:Math.max.apply(null,a),avg:r2(a.reduce(function(x,y){return x+y;},0)/a.length),n:a.length};});
   return o;
 }
@@ -1486,13 +1508,13 @@ function bandFor(serie,d){if(!serie||!d)return null;if(serie[d])return serie[d];
 function evalPts(evals,tid){return evals.filter(function(e){return e.vals&&typeof e.vals[tid]==="number";}).map(function(e){return {x:e.date?fechaCorta(e.date):"s/f",v:e.vals[tid]};});}
 function chartsHtml(pl,tests){
   var ev=sortedEvals(pl),h="";
-  tests.forEach(function(t){
-    var raw=ev.filter(function(e){return e.vals&&typeof e.vals[t.id]==="number";});if(!raw.length)return;
+  withRel(tests).forEach(function(t){
+    var raw=ev.filter(function(e){return vOf(ev,e,t.id)!=null;});if(!raw.length)return;
     var sr=teamSerie([pl.cat],t.id),band=raw.map(function(e){return bandFor(sr,e.date);});
     if(raw.length<2&&!band[0])return;
     var multi=raw.some(function(e){return (e.date||"").slice(0,4)!==(raw[0].date||"").slice(0,4);});
-    var pts=raw.map(function(e){return {x:e.date?(multi?fechaCorta(e.date):fechaCorta(e.date).replace(/ \d{4}$/,"")):"s/f",v:e.vals[t.id]};});
-    h+='<div class="chartc"><span class="ct">'+esc(t.name||"Test")+(t.unit?' <small>'+esc(t.unit)+'</small>':'')+'</span>'+barSvg(pts,{band:band,unit:t.unit,me:"Jugadora",label:"Resultados de "+(t.name||"test")+" y promedio de la categoría"})+'</div>';
+    var pts=raw.map(function(e){return {x:e.date?(multi?fechaCorta(e.date):fechaCorta(e.date).replace(/ \d{4}$/,"")):"s/f",v:vOf(ev,e,t.id)};});
+    h+='<div class="chartc"><span class="ct">'+esc(t.name||"Test")+(t.unit?' <small>'+esc(t.unit)+'</small>':'')+'</span>'+barSvg(pts,{band:band,unit:t.unit,me:"Jugadora",label:"Resultados de "+(t.name||"test")+" y promedio de la categoría"})+tdesc(t.id)+'</div>';
   });
   return h?'<div class="charts">'+h+'</div>':'<p class="muted small">Cuando un test tenga resultados cargados, acá aparece su gráfico de evolución contra la categoría.</p>';
 }
@@ -2000,14 +2022,12 @@ function rankGroups(){
 }
 function catStats(cat,desde){
   var ids=Object.keys(P).filter(function(id){return P[id].cat===cat;}),prom={},serie={};
-  (S.config.tests||[]).forEach(function(t){
+  withRel(S.config.tests||[]).forEach(function(t){
     if(MT_NEUTRO.test(t.id))return;
-    var a=[];ids.forEach(function(id){var v=null;sortedEvals(P[id]).forEach(function(e){if(e.date&&e.date>=desde&&e.vals&&typeof e.vals[t.id]==="number")v=e.vals[t.id];});if(v!=null)a.push(v);});
+    var a=[];ids.forEach(function(id){var v=null,evs=sortedEvals(P[id]);evs.forEach(function(e){var x=vOf(evs,e,t.id);if(e.date&&e.date>=desde&&x!=null)v=x;});if(v!=null)a.push(v);});
     if(a.length>=2)prom[t.id]=r2(a.reduce(function(x,y){return x+y;},0)/a.length);
     var sr=teamSerie([cat],t.id);if(Object.keys(sr).length)serie[t.id]=sr;
   });
-  var rel=[];ids.forEach(function(id){var v=null;sortedEvals(P[id]).forEach(function(e){var w=e.vals&&e.vals.t_peso,f=e.vals&&e.vals.t_imtp;if(e.date&&e.date>=desde&&typeof f==="number"&&typeof w==="number"&&w>0)v=f/w;});if(v!=null)rel.push(v);});
-  if(rel.length>=2)prom.t_imtp_rel=r2(rel.reduce(function(x,y){return x+y;},0)/rel.length);
   return {prom:prom,serie:serie};
 }
 function computeRank(asis){
@@ -2564,13 +2584,13 @@ function pushRefrescar(){
   pushToken().then(function(tok){var old=null;try{old=localStorage.getItem("pushTok");}catch(e){}if(tok&&tok!==old)return pushGuardar(tok);}).catch(function(){});
 }
 /* ---------- Mis tests (jugadora) ---------- */
-var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_d","t_cmj_i","t_dj"]],["Fuerza",["t_imtp"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
+var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
 var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1};
 function misTests(){
   var ev=(A.info.evals||[]).slice().sort(function(a,b){return (a.date||"")<(b.date||"")?-1:1;});
   var tests=((A.pub&&A.pub.tests)||[]).slice(),tmap={};tests.forEach(function(t){tmap[t.id]=t;});
-  BATL.forEach(function(b){if(!tmap[b[0]]){tmap[b[0]]={id:b[0],name:b[1],unit:b[2]};}});
-  var has=function(id){return ev.some(function(e){return e.vals&&typeof e.vals[id]==="number";});};
+  BATL.forEach(function(b){if(!tmap[b[0]]){tmap[b[0]]={id:b[0],name:b[1],unit:b[2]};}});tmap.t_imtp_rel=REL;
+  var has=function(id){return ev.some(function(e){return vOf(ev,e,id)!=null;});};
   var ids=Object.keys(tmap).filter(has);
   if(!ids.length)return '<div><h2>Mis tests</h2><p class="muted">Todavía no tenés tests cargados. Cuando te evalúen, acá vas a ver tus resultados, cómo cambiaron y tu evolución.</p></div>';
   var last=ev.filter(function(e){return e.date&&ids.some(function(i){return typeof (e.vals||{})[i]==="number";});}).pop();
@@ -2590,7 +2610,7 @@ function misTests(){
   });
   return h;
 }
-function mtSerie(id,ev){return ev.filter(function(e){return e.vals&&typeof e.vals[id]==="number";}).map(function(e){return {d:e.date||"",v:e.vals[id],w:(e.vals||{}).t_peso};});}
+function mtSerie(id,ev){return ev.filter(function(e){return vOf(ev,e,id)!=null;}).map(function(e){return {d:e.date||"",v:vOf(ev,e,id),w:(e.vals||{}).t_peso};});}
 function mtDelta(id,pts,u,corto){
   if(pts.length<2)return '<span class="small muted">Primera medición</span>';
   var L=pts[pts.length-1],P0=pts[pts.length-2],dlt=Math.round((L.v-P0.v)*100)/100,cls="eq",ar="=";
@@ -2623,14 +2643,13 @@ function mtPar(pr,tmap,ev){
   var dd=A1.length?A1[A1.length-1]:null,zz=B1.length?B1[B1.length-1]:null,as="";
   if(dd&&zz&&dd.d===zz.d&&dd.v>0&&zz.v>0){var a=Math.round(Math.abs(dd.v-zz.v)/Math.max(dd.v,zz.v)*1000)/10;as='<span class="small'+(a>=10?' low':'')+'">Diferencia entre lados: '+num(a)+'%'+(dd.v===zz.v?'':dd.v>zz.v?' (derecha mayor)':' (izquierda mayor)')+'</span>';}
   var f=(dd||zz).d;
-  return '<div class="mtc mtw"><span class="ct">'+esc(pr[2])+'</span><span class="small muted">'+esc(f?fechaCorta(f):"sin fecha")+'</span><div class="mtpair">'+side("Derecha",pr[0],A1)+side("Izquierda",pr[1],B1)+'</div>'+as+'</div>';
+  return '<div class="mtc mtw"><span class="ct">'+esc(pr[2])+'</span><span class="small muted">'+esc(f?fechaCorta(f):"sin fecha")+'</span><div class="mtpair">'+side("Derecha",pr[0],A1)+side("Izquierda",pr[1],B1)+'</div>'+as+(pr[0]==="t_cmj_d"?tdesc("t_cmj_par"):"")+'</div>';
 }
 function mtCard(t,ev){
   var pts=mtSerie(t.id,ev),L=pts[pts.length-1],u=t.unit||"",ch=MT_NEUTRO.test(t.id)?mtChartOld(pts,u,t.name||""):mtChart(pts,u,t.name||"",t.id);
   var h='<div class="mtc'+(ch?' mtw':'')+'"><span class="ct">'+esc(t.name||t.id)+'</span><b class="mtv">'+esc(num(L.v))+(u?' <small>'+esc(u)+'</small>':'')+'</b><span class="small muted">'+esc(L.d?fechaCorta(L.d):"sin fecha")+'</span>';
-  if(t.id==="t_imtp"&&L.w>0){var rv=Math.round(L.v/L.w*100)/100;h+='<span class="small">Relativo a tu peso: <b>'+num(rv)+' N/kg</b></span>'+mtVsEq("t_imtp_rel",rv,"N/kg");}
-  else h+=mtVsEq(t.id,L.v,u);
-  h+=mtDelta(t.id,pts,u,false)+ch;
+  h+=mtVsEq(t.id,L.v,u);
+  h+=mtDelta(t.id,pts,u,false)+ch+tdesc(t.id);
   return h+'</div>';
 }
 function sendAth(){
@@ -3220,16 +3239,19 @@ $("#notice").addEventListener("click",function(e){
 $("#logout").addEventListener("click",function(){auth.signOut().then(function(){location.reload();});});
 
 /* ---------- datos ---------- */
-/* Una sola vez: el test "Sprint 30 m" se reemplaza por "10 m lanzados" en la lista de tests guardada */
+/* Una sola vez por ingreso: agrega a la lista de tests guardada los tests nuevos (10 m lanzados en lugar de 30 m, RSI del CMJ y del drop jump) */
 var MIG10=false,PLOK=false;
 function migV10(){
   if(MIG10||!PLOK||!canWrite||isTec||!S.config||!db)return;MIG10=true;
   var t=S.config.tests=S.config.tests||[];
-  if(t.some(function(x){return x.id==="t_v10";}))return;
-  var nt={id:"t_v10",name:"10 m lanzados",unit:"s"},i=-1;
-  t.forEach(function(x,k){if(x.id==="t_s30")i=k;});
-  var used=Object.keys(P).some(function(k){return (P[k].evals||[]).some(function(e){return e.vals&&typeof e.vals.t_s30==="number";});});
-  if(i<0)t.push(nt);else if(used)t.splice(i,0,nt);else t[i]=nt;
+  var ch=false,idx=function(id){var r=-1;t.forEach(function(x,k){if(x.id===id)r=k;});return r;};
+  if(idx("t_v10")<0){
+    var nt={id:"t_v10",name:"10 m lanzados",unit:"s"},i=idx("t_s30");
+    var used=Object.keys(P).some(function(k){return (P[k].evals||[]).some(function(e){return e.vals&&typeof e.vals.t_s30==="number";});});
+    if(i<0)t.push(nt);else if(used)t.splice(i,0,nt);else t[i]=nt;ch=true;
+  }
+  [["t_cmj_rsim","t_cmj"],["t_dj_rsi","t_dj"]].forEach(function(q){if(idx(q[0])>=0)return;var j=idx(q[1]),nt={id:q[0],name:BAT[q[0]][0],unit:BAT[q[0]][1]};if(j<0)t.push(nt);else t.splice(j+1,0,nt);ch=true;});
+  if(!ch)return;
   dirty("config");
   try{renderSettings();renderRoster();}catch(e){}
 }
