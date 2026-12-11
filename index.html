@@ -3119,6 +3119,19 @@ $("#notice").addEventListener("click",function(e){
 $("#logout").addEventListener("click",function(){auth.signOut().then(function(){location.reload();});});
 
 /* ---------- datos ---------- */
+/* Una sola vez: el test "Sprint 30 m" se reemplaza por "10 m lanzados" en la lista de tests guardada */
+var MIG10=false,PLOK=false;
+function migV10(){
+  if(MIG10||!PLOK||!canWrite||isTec||!S.config||!db)return;MIG10=true;
+  var t=S.config.tests=S.config.tests||[];
+  if(t.some(function(x){return x.id==="t_v10";}))return;
+  var nt={id:"t_v10",name:"10 m lanzados",unit:"s"},i=-1;
+  t.forEach(function(x,k){if(x.id==="t_s30")i=k;});
+  var used=Object.keys(P).some(function(k){return (P[k].evals||[]).some(function(e){return e.vals&&typeof e.vals.t_s30==="number";});});
+  if(i<0)t.push(nt);else if(used)t.splice(i,0,nt);else t[i]=nt;
+  dirty("config");
+  try{renderSettings();renderRoster();}catch(e){}
+}
 function ready(){
   if(!got.config||!got.cats)return;
   clearTimeout(slow);
@@ -3130,6 +3143,7 @@ function ready(){
     setStatus();return;
   }
   renderAll(false);
+  migV10();
 }
 function onErr(e){
   clearTimeout(slow);
@@ -3171,6 +3185,7 @@ function start(){
     q.docs.forEach(function(d){seen[d.id]=1;if(!isDirty("pl:"+d.id))P[d.id]=clone(d.data());});
     Object.keys(P).forEach(function(id){if(!seen[id]&&!isDirty("pl:"+id))delete P[id];});
     setTimeout(backfill,1500);
+    PLOK=true;migV10();
     if(S.config&&!$("#app").hidden){var a=document.activeElement;if(!(a&&a.closest&&a.closest("#sec-roster")))renderRoster();}
     if(S.config&&!$("#view-gimnasio").hidden&&GY.tab==="asig"){clearTimeout(GY.pT);GY.pT=setTimeout(function(){var a=document.activeElement;if(!(a&&a.closest&&a.closest("#sec-gym")&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))renderGym();loadGymWeek(true);},300);}
   },function(){});
