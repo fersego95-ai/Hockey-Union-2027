@@ -1448,6 +1448,26 @@ function chartSvg(pts,o){
   if(n>1)h+='<text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+esc(pts[n-1].x)+'</text>';
   return h+'</svg>';
 }
+/* Barras: la jugadora (color) y el promedio del equipo (gris) en cada evaluación */
+function barSvg(pts,o){
+  o=o||{};var bd=o.band||[];pts=pts.slice(-6);bd=bd.slice(-pts.length);
+  var n=pts.length,hasB=bd.some(function(b){return !!b;}),W=280,H=140,L=8,R=8,T=20,B=24;
+  var vs=pts.map(function(x){return x.v;});bd.forEach(function(b){if(b)vs.push(b.avg);});
+  var hi=Math.max.apply(null,vs.concat([0]))*1.15||1,Y=function(v){return T+(H-T-B)*(1-v/hi);},r1=function(v){return Math.round(v*10)/10;},u=o.unit?" "+o.unit:"";
+  var gw=(W-L-R)/n,bw=Math.min(hasB?26:34,gw*(hasB?.36:.55)),gap=hasB?4:0;
+  var h='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||"Resultados")+'">';
+  h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-width="1"/>';
+  pts.forEach(function(x,i){
+    var cx=L+gw*i+gw/2,b=bd[i],x1=hasB?cx-gap/2-bw:cx-bw/2,y1=Y(x.v);
+    h+='<rect x="'+r1(x1)+'" y="'+r1(y1)+'" width="'+r1(bw)+'" height="'+r1(H-B-y1)+'" rx="3" fill="var(--accent)"><title>'+esc(x.x)+': '+esc(num(x.v))+esc(u)+'</title></rect>';
+    h+='<text class="v" x="'+r1(x1+bw/2)+'" y="'+r1(y1-5)+'" text-anchor="middle">'+esc(num(x.v))+'</text>';
+    if(b){var y2=Y(b.avg),x2=cx+gap/2;
+      h+='<rect x="'+r1(x2)+'" y="'+r1(y2)+'" width="'+r1(bw)+'" height="'+r1(H-B-y2)+'" rx="3" fill="var(--muted)" fill-opacity="0.35"><title>Promedio del equipo: '+esc(num(b.avg))+esc(u)+'</title></rect>'+
+         '<text x="'+r1(x2+bw/2)+'" y="'+r1(y2-5)+'" text-anchor="middle">'+esc(num(b.avg))+'</text>';}
+    h+='<text x="'+r1(cx)+'" y="'+(H-7)+'" text-anchor="middle">'+esc(x.x)+'</text>';
+  });
+  return h+'</svg>'+(hasB?'<span class="small muted"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--accent);vertical-align:middle"></span> '+esc(o.me||"Jugadora")+' &nbsp; <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--muted);opacity:.45;vertical-align:middle"></span> Promedio del equipo</span>':'');
+}
 function chartCard(title,unit,pts,ref,refLab){
   return '<div class="chartc"><span class="ct">'+esc(title)+(unit?' <small>'+esc(unit)+'</small>':'')+'</span>'+chartSvg(pts,{ref:ref,unit:unit,label:"Evolución de "+title})+
     (ref!=null?'<span class="small muted">- - - '+esc(refLab)+': '+esc(num(Math.round(ref*100)/100))+'</span>':'')+'</div>';
@@ -1470,9 +1490,9 @@ function chartsHtml(pl,tests){
     var raw=ev.filter(function(e){return e.vals&&typeof e.vals[t.id]==="number";});if(!raw.length)return;
     var sr=teamSerie([pl.cat],t.id),band=raw.map(function(e){return bandFor(sr,e.date);});
     if(raw.length<2&&!band[0])return;
-    var pts=raw.map(function(e){return {x:e.date?fechaCorta(e.date):"s/f",v:e.vals[t.id]};});
-    h+='<div class="chartc"><span class="ct">'+esc(t.name||"Test")+(t.unit?' <small>'+esc(t.unit)+'</small>':'')+'</span>'+chartSvg(pts,{band:band,unit:t.unit,label:"Evolución de "+(t.name||"test")+" con el rango de la categoría"})+
-       (band.some(function(b){return b;})?'<span class="small muted">Sombreado: rango de la categoría · - - - promedio</span>':'')+'</div>';
+    var multi=raw.some(function(e){return (e.date||"").slice(0,4)!==(raw[0].date||"").slice(0,4);});
+    var pts=raw.map(function(e){return {x:e.date?(multi?fechaCorta(e.date):fechaCorta(e.date).replace(/ \d{4}$/,"")):"s/f",v:e.vals[t.id]};});
+    h+='<div class="chartc"><span class="ct">'+esc(t.name||"Test")+(t.unit?' <small>'+esc(t.unit)+'</small>':'')+'</span>'+barSvg(pts,{band:band,unit:t.unit,me:"Jugadora",label:"Resultados de "+(t.name||"test")+" y promedio de la categoría"})+'</div>';
   });
   return h?'<div class="charts">'+h+'</div>':'<p class="muted small">Cuando un test tenga resultados cargados, acá aparece su gráfico de evolución contra la categoría.</p>';
 }
@@ -2588,8 +2608,7 @@ function mtChart(pts,u,name,id){
   var st=mtStats(),sr=st&&st.serie&&id?st.serie[id]:null,band=pts.map(function(x){return bandFor(sr,x.d);}),hasB=band.some(function(b){return b;});
   if(pts.length<2&&!hasB)return "";
   var yrs={};pts.forEach(function(x){yrs[(x.d||"").slice(0,4)]=1;});var multi=Object.keys(yrs).length>1;
-  return chartSvg(pts.map(function(x){return {x:x.d?(multi?fechaCorta(x.d):fechaCorta(x.d).replace(/ \d{4}$/,"")):"s/f",v:x.v};}),{unit:u,band:band,label:"Evolución de "+name+" con el rango de tu equipo"})+
-    (hasB?'<span class="small muted">Sombreado: rango de tu equipo · - - - promedio</span>':'');
+  return barSvg(pts.map(function(x){return {x:x.d?(multi?fechaCorta(x.d):fechaCorta(x.d).replace(/ \d{4}$/,"")):"s/f",v:x.v};}),{unit:u,band:band,me:"Vos",label:"Tus resultados de "+name+" y el promedio de tu equipo"});
 }
 function mtVsEq(id,v,u){
   if(MT_NEUTRO.test(id))return "";var st=mtStats(),av=st&&st.prom?st.prom[id]:null;if(av==null)return "";
