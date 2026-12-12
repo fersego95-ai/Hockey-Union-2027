@@ -260,6 +260,8 @@ button.b:disabled{opacity:.4;cursor:default}
 .arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .arow:last-child{border-bottom:0}
 .arow .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vis-on{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--t4);margin-right:6px;vertical-align:middle}
+.vis h4{margin:14px 0 4px;font-size:.95rem}
 .arow .st{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .aopt{display:flex;gap:4px}
 .aopt button{padding:8px 12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer;font:600 .88rem var(--body)}
@@ -1258,8 +1260,54 @@ function renderEditor(){
 var PUSHN=null;
 function pushCountTxt(){return PUSHN===0?'Todavía ninguna jugadora activó el aviso.':(PUSHN===1?'1 jugadora tiene el aviso activado.':PUSHN+' jugadoras tienen el aviso activado.');}
 function pushCountLoad(){if(!db||!canWrite||PUSHN!=null)return;PUSHN=-1;db.collection("push").get().then(function(q){PUSHN=q.size;var el=$("#push-count");if(el)el.textContent=pushCountTxt();},function(){PUSHN=null;});}
+/* Quién usa la app: cada jugadora y profe deja la hora de su última entrada (visitas/{mail}); solo el admin ve la lista */
+var VIS=null,VISERR=false,visOn=false;
+function visita(rol){
+  if(visOn||!db||!me)return;visOn=true;
+  var ref=db.doc("visitas/"+me),FV=firebase.firestore.FieldValue;
+  var entra=function(){var o={rol:rol,ult:FV.serverTimestamp(),dias:{}};o.dias[isoToday()]=FV.increment(1);ref.set(o,{merge:true}).catch(function(){});};
+  entra();
+  setInterval(function(){if(document.visibilityState==="visible")ref.set({ult:FV.serverTimestamp()},{merge:true}).catch(function(){});},60000);
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")entra();});
+}
+function visLoad(){
+  if(VIS||!db||!canWrite||isTec)return;VIS={};
+  db.collection("visitas").onSnapshot(function(q){VISERR=false;VIS={};q.docs.forEach(function(d){VIS[d.id]=d.data();});visPaint();},function(){VISERR=true;visPaint();});
+  setInterval(visPaint,30000);
+}
+function visPaint(){var el=$("#vis-box");if(el)el.innerHTML=visInner();}
+function visInner(){
+  if(VISERR)return '<p class="small low">Todavía no se puede leer quién entra: falta pegar las reglas nuevas en Firebase.</p>';
+  if(!VIS)return "";
+  var now=Date.now(),hoy=isoToday(),d7=dPlus(hoy,-6),byMail={};
+  Object.keys(P).forEach(function(id){if(P[id].email)byMail[P[id].email]=P[id];});
+  var catN={};(S.config&&S.config.cats||[]).forEach(function(c){catN[c.id]=c.name;});
+  var hm=function(t){var d=new Date(t);return d.getHours()+":"+("0"+d.getMinutes()).slice(-2);};
+  var rows=Object.keys(VIS).map(function(m){
+    var v=VIS[m]||{},t=v.ult&&v.ult.toMillis?v.ult.toMillis():0,pl=byMail[m],st=STAFF&&STAFF[m];
+    var nom=pl?(pl.name||m):(st?(st.nombre||m):m),sub=pl?(catN[pl.cat]||""):(st?"Profe":(v.rol==="profe"?"Profe":""));
+    var dias=Object.keys(v.dias||{}).filter(function(k){return k>=d7&&k<=hoy;}).length;
+    return {m:m,nom:nom,sub:sub,t:t,dias:dias,on:t&&now-t<150000};
+  }).sort(function(a,b){return b.t-a.t;});
+  var cuando=function(r){
+    if(!r.t)return "Sin dato";if(r.on)return "En línea ahora";
+    var min=Math.round((now-r.t)/60000);if(min<60)return "Hace "+min+" min";
+    var d=new Date(r.t),dk=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(dk===hoy)return "Hoy a las "+hm(r.t);if(dk===dPlus(hoy,-1))return "Ayer a las "+hm(r.t);
+    return "Hace "+Math.max(2,Math.round((Date.parse(hoy)-Date.parse(dk))/864e5))+" días";
+  };
+  var fila=function(r){return '<div class="arow"><span class="nm">'+(r.on?'<span class="vis-on" aria-hidden="true"></span>':'')+esc(r.nom)+(r.sub?'<br><span class="small muted" style="font-weight:400">'+esc(r.sub)+'</span>':'')+'</span><span class="st">'+esc(cuando(r))+'</span><span class="st">'+r.dias+' de 7 días</span></div>';};
+  var on=rows.filter(function(r){return r.on;}),hoyN=rows.filter(function(r){return r.t&&r.t>=Date.parse(hoy+"T00:00:00");}).length;
+  var nunca=Object.keys(byMail).filter(function(m){return !VIS[m];}).map(function(m){return byMail[m].name||m;}).sort();
+  var h='<p class="small"><b>'+on.length+'</b> en línea ahora, <b>'+hoyN+'</b> entraron hoy.</p>';
+  if(on.length)h+='<h4>En línea ahora</h4><div class="alist">'+on.map(fila).join("")+'</div>';
+  var resto=rows.filter(function(r){return !r.on;});
+  if(resto.length)h+='<h4>Última vez que entraron</h4><div class="alist">'+resto.map(fila).join("")+'</div>';
+  if(nunca.length)h+='<details><summary class="small">Todavía no entraron ('+nunca.length+')</summary><p class="small muted">'+nunca.map(esc).join(", ")+'</p></details>';
+  return h;
+}
 function renderSettings(){
-  pushCountLoad();
+  pushCountLoad();visLoad();staffLoad();
   var el=$("#sec-settings"),c=S.config,dis=canWrite?"":" disabled";
   if(!canWrite){el.innerHTML="";return;}
   var h='<div><h2>Ajustes</h2><p class="muted">Cambiá nombres, duración de las fases y categorías. La grilla se rearma sola.</p></div><div class="settings">';
@@ -1272,6 +1320,7 @@ function renderSettings(){
      '<div class="basics"><label class="f"><span>Recordatorio diario</span><select data-k="recordatorio"><option value="si"'+(c.recordatorio!=="no"?" selected":"")+'>Activado</option><option value="no"'+(c.recordatorio==="no"?" selected":"")+'>Pausado</option></select></label>'+
      '<label class="f"><span>Clave de notificaciones web (Firebase → Cloud Messaging)</span><input type="text" data-k="vapid" spellcheck="false" autocomplete="off" placeholder="Empieza con B…" value="'+esc(c.vapid||"")+'"></label></div>'+
      '<p class="small" id="push-count">'+(PUSHN==null?'':pushCountTxt())+'</p></div>';
+  h+='<div class="list vis"><span class="lab">Quién usa la app</span><p class="small muted">Solo lo ves vos. Cuenta desde el 12/12/2026: el punto verde es que la tienen abierta ahora; «de 7 días» es en cuántos de los últimos 7 días la abrieron.</p><div id="vis-box">'+visInner()+'</div></div>';
   h+='<div class="list"><span class="lab">Fases: nombre, semanas y objetivo</span>';
   (c.phases||[]).forEach(function(p,i){
     h+='<div class="prow '+tone(p,i)+'" data-p="'+esc(p.id)+'">'+
@@ -2535,7 +2584,7 @@ $("#reg").addEventListener("click",function(e){
 });
 function athMsg(html){$("#ath").hidden=true;showNotice(html);}
 function startAthlete(){
-  started=true;$("#status").hidden=true;$("#logout").hidden=false;$("#range").textContent="";
+  started=true;visita("jugadora");$("#status").hidden=true;$("#logout").hidden=false;$("#range").textContent="";
   loadAth();
 }
 function setMode(m){
@@ -3452,7 +3501,7 @@ function start(){
     showNotice('<p>Cargando…</p>');
     db=firebase.firestore();
     db.doc("plan/config").get().then(function(){
-      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();document.body.classList.add("tec");}},function(){}).then(function(){
+      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();document.body.classList.add("tec");visita("profe");}},function(){}).then(function(){
         if(!isTec)return;
         var na=$("#nav-ajustes");if(na)na.hidden=true;
         return db.doc("atletas/"+me).get().then(function(a){if(a.exists)dual=true;},function(){});
