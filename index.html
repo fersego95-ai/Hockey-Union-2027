@@ -1518,12 +1518,12 @@ function metricas(evs,e,id){
   var peso=cerca("t_peso",120),talla=cerca("t_talla",400),m=[];
   var vuelo=function(hcm){return 2*Math.sqrt(2*(hcm/100)/G);},vdesp=function(hcm){return Math.sqrt(2*G*hcm/100);};
   if(id==="t_cmj"){
-    m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
+    var rm=mismo("t_cmj_rsim");m.push(["RSI modificado",rm!=null?f2(rm):"Sin dato"],["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
     if(peso){var P=60.7*v+45.3*peso-2055;m.push(["Potencia estimada",f0(P)+" W"],["Potencia por kilo",f1(P/peso)+" W/kg"]);}
   }else if(id==="t_dj"){
     var rsi=mismo("t_dj_rsi"),rsim=mismo("t_dj_rsim"),tc=mismo("t_dj_tc");
     if(tc==null&&rsim)tc=v/100/rsim*1000;
-    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",tc?f0(tc)+" ms":"Sin dato"]);if(rsim)m.push(["RSI modificado",f2(rsim)+" m/s"]);
+    m.push(["Altura",f1(v)+" cm"],["RSI",rsi?f2(rsi):"Sin dato"],["Tiempo de contacto",tc?f0(tc)+" ms":"Sin dato"]);
   }else if(id==="t_cmj_d"||id==="t_cmj_i"){
     var otro=mismo(id==="t_cmj_d"?"t_cmj_i":"t_cmj_d"),bil=mismo("t_cmj");
     if(otro!=null){var dd=id==="t_cmj_d"?v:otro,ii=id==="t_cmj_d"?otro:v,a=Math.abs(dd-ii)/Math.max(dd,ii)*100;
@@ -1550,7 +1550,7 @@ function withRel(tests){var o=[];tests.forEach(function(t){o.push(t);if(t.id==="
 var TDESC={
   t_imtp:"Fuerza máxima tirando de una barra fija. Es tu fuerza total, sin importar cuánto pesás. Por qué importa: la fuerza es la base de todo lo demás; con más fuerza se acelera, se frena y se salta mejor, se gana en el contacto y en la lucha por la bocha, y el cuerpo tolera mejor las cargas, lo que ayuda a prevenir lesiones.",
   t_imtp_rel:"La misma fuerza dividida por tu peso. Por qué importa: en la cancha tenés que mover tu propio cuerpo, así que lo que cuenta es cuánta fuerza tenés por cada kilo. Permite comparar jugadoras de distinto peso y es la que más se relaciona con arrancar, frenar y cambiar de dirección rápido.",
-  t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Por qué importa: refleja la potencia de las piernas, la misma que usás en las salidas, los primeros pasos de un sprint y los duelos. Además es un test rápido para seguir cómo responde tu cuerpo al entrenamiento a lo largo de la temporada.",
+  t_cmj:"Salto con contramovimiento: bajás y saltás lo más alto posible. Por qué importa: refleja la potencia de las piernas, la misma que usás en las salidas, los primeros pasos de un sprint y los duelos. Además es un test rápido para seguir cómo responde tu cuerpo al entrenamiento a lo largo de la temporada. El RSI modificado muestra cuánto tardás en llegar a esa altura: más alto, más explosiva.",
   t_cmj_rsim:"Altura del salto dividida por el tiempo que tardás en hacerlo. Por qué importa: en hockey casi nunca hay tiempo para cargar un salto o un arranque; lo que cuenta es producir fuerza rápido. Dos jugadoras pueden saltar lo mismo, pero la que lo hace en menos tiempo es más explosiva en las salidas y los cambios de ritmo. También sirve para detectar cansancio: si baja de golpe, el cuerpo está cargado.",
   t_cmj_rsi:"Tiempo en el aire dividido por el tiempo de impulso. Por qué importa: igual que el RSI modificado, muestra si usás bien la fuerza en poco tiempo. Cuanto más alto, más rápido y eficiente es tu impulso en arranques y saltos.",
   t_dj_tc:"Tiempo que pasás en el piso entre que caés del cajón y volvés a saltar, en milisegundos: menos es mejor. Por qué importa: en hockey los apoyos son cortos al frenar, cambiar de dirección o salir rápido; un contacto corto muestra que tus piernas absorben y devuelven la fuerza como un resorte.",
