@@ -1520,7 +1520,6 @@ function metricas(evs,e,id){
   if(id==="t_cmj"){
     m.push(["Tiempo de vuelo",f0(vuelo(v)*1000)+" ms"],["Velocidad de despegue",f2(vdesp(v))+" m/s"]);
     if(peso){var P=60.7*v+45.3*peso-2055;m.push(["Potencia estimada",f0(P)+" W"],["Potencia por kilo",f1(P/peso)+" W/kg"]);}
-    var rm=mismo("t_cmj_rsim");if(rm!=null)m.push(["RSI modificado",f2(rm)]);
   }else if(id==="t_dj"){
     var rsi=mismo("t_dj_rsi"),rsim=mismo("t_dj_rsim"),tc=mismo("t_dj_tc");
     if(tc==null&&rsim)tc=v/100/rsim*1000;
@@ -2702,7 +2701,7 @@ function informeAbrir(o){
 }
 /* ---------- Mis tests (jugadora) ---------- */
 /* RSI y tiempo de contacto del drop jump se muestran dentro de la tarjeta del drop jump */
-var MT_JUNTOS={t_dj_rsi:1,t_dj_tc:1,t_dj_rsim:1};
+var MT_JUNTOS={t_dj_rsi:1,t_dj_tc:1,t_dj_rsim:1,t_cmj_rsi:1,t_cmj_rsim:1};
 var MT_GR=[["Composición corporal",["t_peso","t_talla","t_pabd"]],["Perímetros",["t_pbic_d","t_pbic_i","t_pcua_d","t_pcua_i","t_pgem_d","t_pgem_i"]],["Saltos",["t_cmj","t_cmj_rsim","t_cmj_rsi","t_cmj_d","t_cmj_i","t_dj","t_dj_rsi","t_dj_rsim","t_dj_tc"]],["Fuerza",["t_imtp","t_imtp_rel"]],["Velocidad y resistencia",["t_v10","t_s30","t_ift"]]];
 var MT_NEUTRO=/^t_(peso|talla|p[a-z]+_?[di]?)$/,MT_MENOS={t_v10:1,t_s30:1,t_dj_tc:1};
 function misTests(){
