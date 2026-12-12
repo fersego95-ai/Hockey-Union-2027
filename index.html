@@ -2073,7 +2073,7 @@ function reclamos(q){
   });
 }
 /* Competencias: rankings por categoría, publicados para las deportistas */
-var COMPS=[["asist","Más entrenamientos","entren.",false],["t_cmj","Salta más (CMJ)","cm",false],["t_dj","Drop jump","cm",false],["t_imtp","Más fuerte (IMTP relativo al peso)","N/kg",false,"rel"],["t_v10","Más rápida (10 m lanzados)","s",true],["t_ift","Más resistente (30-15 IFT)","km/h",false]];
+var COMPS=[["asist","Más entrenamientos","entren.",false],["t_cmj","Salta más (CMJ)","cm",false],["t_dj_rsi","Drop jump: mejor RSI (salta alto y rápido)","",false],["t_imtp","Más fuerte (IMTP relativo al peso)","N/kg",false,"rel"],["t_v10","Más rápida (10 m lanzados)","s",true],["t_ift","Más resistente (30-15 IFT)","km/h",false]];
 var RK=null,rkT=null;
 function rankComps(){
   var tids=(S.config.tests||[]).map(function(t){return t.id;});
@@ -2114,15 +2114,18 @@ function computeRank(asis){
           var ev=sortedEvals(P[id]),pesoAt=function(d){var w=null;ev.forEach(function(e){if(e.date&&e.date<=d&&e.date>=dPlus(d,-90)&&e.vals&&typeof e.vals.t_peso==="number"&&e.vals.t_peso>0)w=e.vals.t_peso;});return w;};
           ev.forEach(function(e){if(e.date&&e.date>=desde&&e.vals&&typeof e.vals[c[0]]==="number"){var w=pesoAt(e.date);if(w)v=Math.round(e.vals[c[0]]/w*100)/100;}});
         }
-        else sortedEvals(P[id]).forEach(function(e){if(e.date&&e.date>=desde&&e.vals&&typeof e.vals[c[0]]==="number")v=e.vals[c[0]];});
-        if(v!=null)vals.push({id:id,v:v});
+        else{var ex=null,evd=sortedEvals(P[id]);evd.forEach(function(e){if(e.date&&e.date>=desde&&e.vals&&typeof e.vals[c[0]]==="number"){v=e.vals[c[0]];ex=e;}});}
+        if(v!=null){var it={id:id,v:v};
+          /* Drop jump: además del RSI, la altura y el tiempo de contacto de ese día, para ver quién salta alto pero tarda mucho */
+          if(c[0]==="t_dj_rsi"&&ex){var dd=function(k){var q=null;evd.forEach(function(x){var z=x.vals&&x.vals[k];if(typeof z==="number"&&x.date&&Math.abs(Date.parse(x.date)-Date.parse(ex.date))<=3*864e5)q=z;});return q;};it.alt=dd("t_dj");it.tc=dd("t_dj_tc");}
+          vals.push(it);}
       });
       if(!vals.length)return;
       vals.sort(function(a,b){return c[3]?a.v-b.v:b.v-a.v;});
       var rank=0,prev=null;
       vals.forEach(function(x,i){if(x.v!==prev){rank=i+1;prev=x.v;}x.r=rank;(cc.pos[x.id]=cc.pos[x.id]||{})[c[0]]=[rank,vals.length,x.v];});
       var tp=vals.filter(function(x){return x.r<=3;});
-      cc.comps.push({id:c[0],name:c[1],unit:c[2],lower:c[3],more:Math.max(0,tp.length-5),top:tp.slice(0,5).map(function(x){return {n:P[x.id].name||"",v:x.v,r:x.r,id:x.id};})});
+      cc.comps.push({id:c[0],name:c[1],unit:c[2],lower:c[3],more:Math.max(0,tp.length-5),top:tp.slice(0,5).map(function(x){var o={n:P[x.id].name||"",v:x.v,r:x.r,id:x.id};if(x.alt!=null)o.alt=x.alt;if(x.tc!=null)o.tc=x.tc;return o;})});
     });
     if(cc.comps.length)gids.forEach(function(g){out.cats[g]=cc;});
   });
@@ -2146,7 +2149,7 @@ function rankHtml(R,catId,myId,pick){
   var h=(cc.grupo?'<p class="small muted">Compiten juntas: '+esc(cc.grupo)+'.</p>':'')+'<div class="ranks">';
   cc.comps.forEach(function(c){
     h+='<div class="rk"><span class="rkt">'+esc(c.name)+'</span><ol>';
-    c.top.forEach(function(x){h+='<li class="p'+x.r+(x.id===myId?' me':'')+'"><span class="rkn">'+x.r+'</span><span class="rkname">'+esc(x.n)+(x.id===myId?' (vos)':'')+'</span><b>'+esc(num(x.v))+' <small>'+esc(c.unit)+'</small></b></li>';});
+    c.top.forEach(function(x){h+='<li class="p'+x.r+(x.id===myId?' me':'')+'"><span class="rkn">'+x.r+'</span><span class="rkname">'+esc(x.n)+(x.id===myId?' (vos)':'')+(x.alt!=null||x.tc!=null?'<br><small class="muted">'+(x.alt!=null?esc(num(x.alt))+' cm':'')+(x.alt!=null&&x.tc!=null?' en ':'')+(x.tc!=null?esc(num(x.tc))+' ms de contacto':'')+'</small>':'')+'</span><b>'+esc(num(x.v))+' <small>'+esc(c.unit)+'</small></b></li>';});
     h+='</ol>';
     if(c.more)h+='<span class="small muted">y '+c.more+' más empatadas</span>';
     var me=myId&&cc.pos[myId]&&cc.pos[myId][c.id];
