@@ -2084,7 +2084,7 @@ function wAlerts(r){
   if(d.horas!=null&&d.horas!==""&&+d.horas<6)a.push("durmió "+num(d.horas)+" h");
   return a;
 }
-var ZONAS=["Cuello","Hombro","Espalda alta","Lumbar","Cadera o ingle","Isquiotibial","Cuádriceps","Rodilla","Gemelo","Tobillo o pie","Otra"];
+var ZONAS=["Cuello","Hombro","Espalda alta","Lumbar","Cadera o ingle","Isquiotibial","Cuádriceps","Rodilla","Tibia (canilla)","Gemelo","Tobillo o pie","Otra"];
 function notaTxt(d){var z=(d.zonas||[]).join(", ");return (z?"Dolor en: "+z+". ":"")+(d.nota||"");}
 function fechaCorta(iso){var d=parseD(iso);return fmt(d,true);}
 /* Los nombres se cargan "Apellido Nombre": el saludo usa lo que va después del apellido */
