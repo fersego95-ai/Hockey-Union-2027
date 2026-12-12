@@ -1511,7 +1511,9 @@ function vOf(evs,e,tid){
 function metricas(evs,e,id){
   var G=9.81,v=vOf(evs,e,id);if(v==null)return [];
   var cerca=function(tid,dias){var r=null,d0=dPlus(e.date||"0000-01-01",-(dias||90));evs.forEach(function(x){var q=x.vals&&x.vals[tid];if(typeof q==="number"&&x.date&&x.date<=e.date&&x.date>=d0)r=q;});return r;};
-  var mismo=function(tid){var q=e.vals&&e.vals[tid];return typeof q==="number"?q:null;};
+  /* Dato del mismo día: primero en esta evaluación; si no, en otra evaluación de la misma fecha o de hasta 3 días de diferencia (pasa cuando el dato se cargó o importó aparte) */
+  var mismo=function(tid){var q=e.vals&&e.vals[tid];if(typeof q==="number")return q;if(!e.date)return null;
+    var best=null,bd=99,t0=Date.parse(e.date);evs.forEach(function(x){var z=x.vals&&x.vals[tid];if(typeof z!=="number"||!x.date)return;var d=Math.abs(Date.parse(x.date)-t0)/864e5;if(d<=3&&d<bd){bd=d;best=z;}});return best;};
   var f1=function(x){return num(Math.round(x*10)/10);},f2=function(x){return num(Math.round(x*100)/100);},f0=function(x){return num(Math.round(x));};
   var peso=cerca("t_peso",120),talla=cerca("t_talla",400),m=[];
   var vuelo=function(hcm){return 2*Math.sqrt(2*(hcm/100)/G);},vdesp=function(hcm){return Math.sqrt(2*G*hcm/100);};
