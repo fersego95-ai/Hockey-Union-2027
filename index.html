@@ -1856,7 +1856,8 @@ function chEnviar(mail,de,txt,extra){
   var FV=firebase.firestore.FieldValue,b=db.batch(),ref=db.doc("chats/"+mail);
   b.set(ref.collection("msgs").doc(),{de:de,t:txt,ts:FV.serverTimestamp()});
   var r={ult:FV.serverTimestamp(),ultTxt:txt.slice(0,140),ultDe:de};
-  if(de==="pf"){r.sinAt=FV.increment(1);r.sinPF=0;}else{r.sinPF=FV.increment(1);r.sinAt=0;}
+  /* pendAt / pendPF: le avisan al servidor (GitHub Actions) que mande la notificación al celular */
+  if(de==="pf"){r.sinAt=FV.increment(1);r.sinPF=0;r.pendAt=true;}else{r.sinPF=FV.increment(1);r.sinAt=0;r.pendPF=true;}
   if(extra)Object.keys(extra).forEach(function(k){r[k]=extra[k];});
   b.set(ref,r,{merge:true});
   return b.commit().then(function(){return true;});
@@ -1865,9 +1866,35 @@ function chEnviar(mail,de,txt,extra){
 function chatStaffStart(){
   if(CH.unsub||!db||!canWrite||isTec)return;
   CH.unsub=db.collection("chats").onSnapshot(function(q){
-    CH.err=false;CH.list=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){var x=a.ult&&a.ult.toMillis?a.ult.toMillis():0,y=b.ult&&b.ult.toMillis?b.ult.toMillis():0;return y-x;});
+    CH.err=false;var antes={};(CH.list||[]).forEach(function(c){antes[c.id]=c.sinPF||0;});
+    if(CH.list)q.docs.forEach(function(d){var x=d.data();if((x.sinPF||0)>(antes[d.id]||0)&&x.ultDe==="at")chNotiLocal(chNombre({id:d.id,nombre:x.nombre}),x.ultTxt||"","#mensajes");});
+    CH.list=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){var x=a.ult&&a.ult.toMillis?a.ult.toMillis():0,y=b.ult&&b.ult.toMillis?b.ult.toMillis():0;return y-x;});
     chBadge();var v=$("#view-mensajes");if(v&&!v.hidden)renderChatStaff(true);
   },function(){CH.err=true;var v=$("#view-mensajes");if(v&&!v.hidden)renderChatStaff();});
+}
+/* Si la app está abierta pero en segundo plano, muestra la notificación enseguida (el servidor puede tardar unos minutos) */
+function chNotiLocal(titulo,txt,url){
+  try{if(!("Notification" in window)||Notification.permission!=="granted"||document.visibilityState==="visible"||!navigator.serviceWorker)return;
+    navigator.serviceWorker.getRegistration().then(function(r){if(r)r.showNotification(titulo,{body:txt,icon:"icon-192.png",badge:"icon-192.png",tag:"chat",renotify:true,data:{url:"./"+(url||"")}});});}catch(e){}
+}
+/* Avisos de mensajes en el celular del PF (se guardan en push/{mail} con staff:true) */
+function chPushHtml(){
+  var key=S.config&&S.config.vapid;if(!key)return "";
+  if(pushIOS())return '<p class="small muted">Para que te lleguen los avisos de mensajes en el iPhone, agregá la app a la pantalla de inicio (Safari → Compartir → «Agregar a inicio») y abrila desde ahí.</p>';
+  if(!pushSoportado())return "";
+  if(pushActivo())return '<p class="small muted">🔔 Los avisos de mensajes están activados en este dispositivo.</p>';
+  if(Notification.permission==="denied")return '<p class="small low">Bloqueaste las notificaciones de esta app en este dispositivo: habilitalas en los ajustes del navegador para recibir avisos de mensajes.</p>';
+  return '<div class="row" style="gap:8px;align-items:center"><button type="button" class="b" data-ch="push">🔔 Avisarme en este dispositivo cuando me escriben</button><span class="small low" id="ch-push-err"></span></div>';
+}
+function chPushActivar(b){
+  var key=S.config&&S.config.vapid;if(!key)return;b.disabled=true;b.textContent="Activando…";
+  Notification.requestPermission().then(function(perm){
+    if(perm!=="granted"){renderChatStaff();return;}
+    return navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready;}).then(function(reg){return firebase.messaging().getToken({vapidKey:key,serviceWorkerRegistration:reg});})
+      .then(function(tok){if(!tok)throw new Error("sin token");try{localStorage.setItem("pushTok",tok);}catch(e){}
+        return db.doc("push/"+me).set({tokens:firebase.firestore.FieldValue.arrayUnion(tok),staff:true,upd:new Date().toISOString()},{merge:true});})
+      .then(function(){renderChatStaff();});
+  }).catch(function(){b.disabled=false;b.textContent="🔔 Avisarme en este dispositivo cuando me escriben";var e=$("#ch-push-err");if(e)e.textContent="No se pudo activar. Probá de nuevo.";});
 }
 function chBadge(){var n=(CH.list||[]).filter(function(c){return (c.sinPF||0)>0;}).length,b=$("#chat-badge");if(b){b.hidden=!n;b.textContent=n;}
   var m=$("#nav-menu");if(m)m.classList.toggle("conchat",n>0);}
@@ -1884,7 +1911,7 @@ function chAbrir(mail){
 function renderChatStaff(soloLista){
   var el=$("#sec-chat");if(!el||!S.config)return;chatStaffStart();
   var act=document.activeElement;if(soloLista&&act&&act.id==="ch-txt"){var l=$("#ch-list");if(l)l.innerHTML=chListHtml();return;}
-  var h='<div><h2>Mensajes</h2><p class="muted">Charlá con cada jugadora: si le duele algo o no entiende algo de la rutina, te escribe acá y lo ves con el número en el menú.</p></div>';
+  var h='<div><h2>Mensajes</h2><p class="muted">Charlá con cada jugadora: si le duele algo o no entiende algo de la rutina, te escribe acá y lo ves con el número en el menú.</p>'+chPushHtml()+'</div>';
   if(CH.err){el.innerHTML=h+'<p class="low">Todavía no se pueden usar los mensajes: falta pegar las reglas nuevas en Firebase.</p>';return;}
   h+='<div class="chwrap'+(CH.sel||CH.nuevo?" open":"")+'"><div><div class="row" style="margin-bottom:8px"><button type="button" class="b" data-ch="nuevo">+ Escribirle a una jugadora</button></div><div class="chlist" id="ch-list">'+chListHtml()+'</div></div>';
   h+='<div class="chthread">';
@@ -1909,6 +1936,7 @@ $("#sec-chat").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.chsel){chAbrir(b.dataset.chsel);var t=$("#ch-txt");if(t&&window.innerWidth>760)t.focus();return;}
   var a=b.dataset.ch;
+  if(a==="push"){chPushActivar(b);return;}
   if(a==="nuevo"){if(CH.unsubM){CH.unsubM();CH.unsubM=null;}CH.sel=null;CH.nuevo=true;renderChatStaff();return;}
   if(a==="volver"){if(CH.unsubM){CH.unsubM();CH.unsubM=null;}CH.sel=null;CH.nuevo=false;renderChatStaff();return;}
   if(a==="ir"){var m=$("#ch-para").value;if(m)chAbrir(m);return;}
@@ -1919,7 +1947,8 @@ $("#sec-chat").addEventListener("keydown",function(e){if(e.target.id==="ch-txt"&
 /* --- lado de la jugadora --- */
 function athChatStart(){
   if(CHA.unsub||!db||!me)return;
-  CHA.unsub=db.doc("chats/"+me).onSnapshot(function(d){CHA.doc=d.exists?d.data():{};athChatBadge();},function(){CHA.doc=null;});
+  CHA.unsub=db.doc("chats/"+me).onSnapshot(function(d){var antes=CHA.doc&&CHA.doc.sinAt||0;CHA.doc=d.exists?d.data():{};athChatBadge();
+    if((CHA.doc.sinAt||0)>antes&&CHA.doc.ultDe==="pf"&&CHA.ready)chNotiLocal("Mensaje del profe",CHA.doc.ultTxt||"","");CHA.ready=true;},function(){CHA.doc=null;});
 }
 function athChatBadge(){var n=CHA.doc&&CHA.doc.sinAt||0,b=document.querySelector('[data-atab="chat"] .chb');if(b){b.hidden=!n;b.textContent=n;}}
 function athChatOpen(){
@@ -1932,7 +1961,8 @@ function athChatOpen(){
 function athChatHtml(){
   athChatOpen();
   var q=["Me duele algo","No entiendo un ejercicio","No voy a poder ir","Tengo una consulta"];
-  return '<div><h2>Mensajes con el profe</h2><p class="muted">Si te duele algo o no entendés algo de la rutina, escribile al preparador físico.</p></div>'+
+  var avisos=(A.pub&&A.pub.vapid&&pushSoportado()&&!pushActivo()&&Notification.permission==="default")?'<div class="row" style="gap:8px"><button type="button" class="b" id="push-on">🔔 Avisarme cuando el profe me responde</button><span class="small low" id="push-err"></span></div>':'';
+  return '<div><h2>Mensajes con el profe</h2><p class="muted">Si te duele algo o no entendés algo de la rutina, escribile al preparador físico.</p>'+avisos+'</div>'+
     '<div class="chthread"><div class="chmsgs" id="ch-msgs">'+chMsgsHtml(CHA.msgs,"at")+'</div>'+
     '<div class="chquick">'+q.map(function(t){return '<button type="button" data-chq="'+esc(t)+'">'+esc(t)+'</button>';}).join("")+'</div>'+
     '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" id="ch-send">Enviar</button></div></div>';

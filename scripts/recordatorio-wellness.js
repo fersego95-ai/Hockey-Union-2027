@@ -25,6 +25,7 @@ async function main() {
 
   for (const doc of subs.docs) {
     const email = doc.id;
+    if (doc.data().staff) continue; // el PF activó avisos solo para los mensajes
     const tokens = (doc.data().tokens || []).filter(Boolean);
     if (!tokens.length) { sinToken++; continue; }
 
