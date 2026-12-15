@@ -1928,8 +1928,8 @@ function renderChatStaff(soloLista){
     h+='<div class="chhead"><button type="button" class="b ico" data-ch="volver" aria-label="Volver a la lista">‹</button><div style="flex:1"><b>'+esc(chNombre({id:CH.sel}))+'</b><div class="small muted">'+esc((function(){var pl=chPlayerByMail(CH.sel);return pl?catName(pl.cat):"";})())+'</div></div></div>'+
       '<div class="chmsgs" id="ch-msgs">'+chMsgsHtml(CH.msgs,"pf")+'</div>'+
       '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje">'+esc(CH.borrador||"")+'</textarea><button type="button" class="b pri" data-ch="enviar">Enviar</button></div>'+
-      (CH.borrador?'<p class="small muted" style="padding:0 12px 10px">Te dejé un mensaje armado con lo que marcó en el wellness: cambialo como quieras y tocá Enviar.</p>':'');
-    CH.borrador="";
+      (CH.armado?'<p class="small muted" style="padding:0 12px 10px">Te dejé un mensaje armado con lo que marcó en el wellness: cambialo como quieras y tocá Enviar.</p>':'');
+    CH.borrador="";CH.armado=false;
   }else h+='<p class="muted" style="padding:20px">Elegí una conversación de la lista.</p>';
   el.innerHTML=h+'</div></div>';chScroll();
 }
@@ -2762,7 +2762,7 @@ function wlMensaje(r){
 $("#sec-wellness").addEventListener("click",function(e){
   var wb=e.target.closest&&e.target.closest("[data-wlchat]");
   if(wb){var r=(wl.rows||[]).filter(function(x){return x.id===wb.dataset.wlchat;})[0],pl=P[wb.dataset.wlchat];if(!r||!pl||!pl.email)return;
-    CH.borrador=wlMensaje(r);location.hash="mensajes";showView("mensajes",true);chAbrir(pl.email);
+    CH.borrador=wlMensaje(r);CH.armado=true;location.hash="mensajes";showView("mensajes",true);chAbrir(pl.email);
     setTimeout(function(){var t=$("#ch-txt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},50);window.scrollTo(0,0);return;}
   var t=e.target;
   if(t.id==="wl-refresh")loadWellness(true);
