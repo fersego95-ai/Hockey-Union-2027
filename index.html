@@ -304,6 +304,9 @@ button.b:disabled{opacity:.4;cursor:default}
 .chartc svg text.v{fill:var(--fg);font-weight:600}
 .chartc .hit:hover + .dot{r:6}
 /* Chat jugadora ↔ preparador físico */
+.wlname{all:unset;cursor:pointer;color:inherit;border-bottom:1px dashed var(--muted)}
+.wlname:hover{color:var(--accent);border-color:var(--accent)}
+.wlname:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #nav-menu.conchat::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle}
 .chb{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font:700 .75rem var(--body);text-align:center;vertical-align:middle}
 .chwrap{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:14px;align-items:start}
@@ -1910,7 +1913,8 @@ function chAbrir(mail){
 }
 function renderChatStaff(soloLista){
   var el=$("#sec-chat");if(!el||!S.config)return;chatStaffStart();
-  var act=document.activeElement;if(soloLista&&act&&act.id==="ch-txt"){var l=$("#ch-list");if(l)l.innerHTML=chListHtml();return;}
+  var act=document.activeElement;if(soloLista&&$("#ch-list")&&(CH.sel||CH.nuevo)){var l=$("#ch-list");l.innerHTML=chListHtml();return;}
+  var tx=$("#ch-txt");if(tx&&tx.value&&!CH.borrador&&CH.sel)CH.borrador=tx.value;
   var h='<div><h2>Mensajes</h2><p class="muted">Charlá con cada jugadora: si le duele algo o no entiende algo de la rutina, te escribe acá y lo ves con el número en el menú.</p>'+chPushHtml()+'</div>';
   if(CH.err){el.innerHTML=h+'<p class="low">Todavía no se pueden usar los mensajes: falta pegar las reglas nuevas en Firebase.</p>';return;}
   h+='<div class="chwrap'+(CH.sel||CH.nuevo?" open":"")+'"><div><div class="row" style="margin-bottom:8px"><button type="button" class="b" data-ch="nuevo">+ Escribirle a una jugadora</button></div><div class="chlist" id="ch-list">'+chListHtml()+'</div></div>';
@@ -1923,7 +1927,9 @@ function renderChatStaff(soloLista){
   }else if(CH.sel){
     h+='<div class="chhead"><button type="button" class="b ico" data-ch="volver" aria-label="Volver a la lista">‹</button><div style="flex:1"><b>'+esc(chNombre({id:CH.sel}))+'</b><div class="small muted">'+esc((function(){var pl=chPlayerByMail(CH.sel);return pl?catName(pl.cat):"";})())+'</div></div></div>'+
       '<div class="chmsgs" id="ch-msgs">'+chMsgsHtml(CH.msgs,"pf")+'</div>'+
-      '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" data-ch="enviar">Enviar</button></div>';
+      '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje">'+esc(CH.borrador||"")+'</textarea><button type="button" class="b pri" data-ch="enviar">Enviar</button></div>'+
+      (CH.borrador?'<p class="small muted" style="padding:0 12px 10px">Te dejé un mensaje armado con lo que marcó en el wellness: cambialo como quieras y tocá Enviar.</p>':'');
+    CH.borrador="";
   }else h+='<p class="muted" style="padding:20px">Elegí una conversación de la lista.</p>';
   el.innerHTML=h+'</div></div>';chScroll();
 }
@@ -2699,7 +2705,7 @@ function renderWellness(){
     var al=wl.rows.map(function(r){return {r:r,a:wAlerts(r)};}).filter(function(x){return x.a.length;});
     al.sort(function(x,y){return y.a.length-x.a.length;});
     h+='<div class="atn'+(al.length?'':' ok')+'"><h3>'+(al.length?'Para atender hoy ('+al.length+')':'Nadie con alertas hoy')+'</h3>';
-    if(al.length){h+='<ul>';al.forEach(function(x){h+='<li><b>'+esc((P[x.r.id]||{}).name||"Sin nombre")+'</b><span>'+esc(x.a.join(", "))+'</span></li>';});h+='</ul>';}
+    if(al.length){h+='<ul>';al.forEach(function(x){h+='<li>'+wlNombreBtn(x.r,true)+'<span>'+esc(x.a.join(", "))+'</span></li>';});h+='</ul><p class="small muted">Tocá el nombre para escribirle y preguntarle cómo está.</p>';}
     else if(ok)h+='<p class="small">Ninguna marcó 1 o 2, bajó mucho respecto de su promedio, durmió menos de 6 horas ni marcó dolor.</p>';
     h+='</div>';
     var rows=wl.rows.slice(),rank=function(r){var a=wAlerts(r).length,t=r.state==="ok"?wTotal(r.d):null;return r.state==="ok"?(a?-100+(-a*10)+(t||0)/100:(t==null?0:t/100)):r.state==="pend"?50:60;};
@@ -2710,7 +2716,7 @@ function renderWellness(){
     h+='<th scope="col">Horas de sueño</th><th scope="col">Total<small>de 25</small></th><th scope="col">Su promedio<small>28 días previos</small></th><th scope="col">Comentario</th><th scope="col" class="r gsep">Gim<small>RPE</small></th><th scope="col" class="r">Gim<small>min</small></th><th scope="col" class="r">Gim<small>UA</small></th><th scope="col" class="r gsep">Hockey<small>RPE</small></th><th scope="col" class="r">Hockey<small>min</small></th><th scope="col" class="r">Hockey<small>UA</small></th><th scope="col" class="r gsep">UA<small>del día</small></th></tr></thead><tbody>';
     rows.forEach(function(r){
       var pl=P[r.id]||{},na=wAlerts(r).length;
-      h+='<tr'+(na?' class="alrt"':'')+'><th scope="row">'+(na?'<span class="dotal" aria-label="Con alertas"></span>':'')+esc(pl.name||"Sin nombre")+'</th>';
+      h+='<tr'+(na?' class="alrt"':'')+'><th scope="row">'+(na?'<span class="dotal" aria-label="Con alertas"></span>':'')+wlNombreBtn(r,false)+'</th>';
       if(r.state==="ok"){
         var t=wTotal(r.d);WQ.forEach(function(q){h+=wCell(r.d[q[0]]);});
         h+='<td>'+(r.d.horas!=null?esc(num(r.d.horas)):"–")+'</td><td'+(t!=null&&r.avg!=null&&t<=r.avg-3?' class="low"':'')+'><b>'+(t==null?"–":t)+'</b></td><td>'+(r.avg==null?'<span class="muted">–</span>':num(Math.round(r.avg*10)/10))+'</td><td class="note">'+esc(notaTxt(r.d))+'</td>';
@@ -2737,7 +2743,27 @@ $("#sec-wellness").addEventListener("change",function(e){
   if(e.target.id==="wl-cat"){wl.cat=e.target.value;loadWellness(false);}
   else if(e.target.id==="wl-date"&&e.target.value){wl.date=e.target.value;loadWellness(false);}
 });
+/* Nombre de la jugadora en Wellness: al tocarlo se abre el chat con un mensaje armado según lo que marcó */
+function wlNombreBtn(r,neg){
+  var pl=P[r.id]||{},n=esc(pl.name||"Sin nombre");
+  if(!pl.email)return neg?'<b>'+n+'</b>':n;
+  return '<button type="button" class="wlname" data-wlchat="'+esc(r.id)+'" title="Escribirle a '+n+'">'+(neg?'<b>'+n+'</b>':n)+' <span aria-hidden="true">💬</span></button>';
+}
+function wlMensaje(r){
+  var pl=P[r.id]||{},nom=String(pl.apodo||"").trim()||pila(pl.name)||"",hola="Hola"+(nom?" "+nom:"")+"! ";
+  var dia=wl.date===isoToday()?"de hoy":"del "+fechaCorta(wl.date);
+  if(r.state!=="ok")return hola+"Todavía no completaste el wellness "+dia+". ¿Está todo bien? ¿Cómo te sentís?";
+  var d=r.d,z=(d.zonas||[]).map(function(x){return x.toLowerCase();}),bajos=[];
+  WQ.forEach(function(q){var v=+d[q[0]];if(v>=1&&v<=2)bajos.push(q[1].toLowerCase()+" ("+v+")");});
+  if(z.length)return hola+"Vi en el wellness "+dia+" que marcaste dolor en "+z.join(", ").replace(/, ([^,]*)$/," y $1")+". ¿Cómo estás? Contame: ¿desde cuándo te molesta, te duele al correr, al saltar o todo el tiempo? Del 1 al 10, ¿cuánto te duele?";
+  if(bajos.length)return hola+"Vi en el wellness "+dia+" que marcaste bajo: "+bajos.join(", ")+". ¿Cómo estás? ¿Te duele algo o pasó algo que quieras contarme?";
+  return hola+"Vi tu wellness "+dia+". ¿Cómo estás? ¿Te molesta algo?";
+}
 $("#sec-wellness").addEventListener("click",function(e){
+  var wb=e.target.closest&&e.target.closest("[data-wlchat]");
+  if(wb){var r=(wl.rows||[]).filter(function(x){return x.id===wb.dataset.wlchat;})[0],pl=P[wb.dataset.wlchat];if(!r||!pl||!pl.email)return;
+    CH.borrador=wlMensaje(r);location.hash="mensajes";showView("mensajes",true);chAbrir(pl.email);
+    setTimeout(function(){var t=$("#ch-txt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},50);window.scrollTo(0,0);return;}
   var t=e.target;
   if(t.id==="wl-refresh")loadWellness(true);
   else if(t.dataset&&t.dataset.wm&&t.dataset.wm!==wl.mode){wl.mode=t.dataset.wm;loadWellness(false);}
