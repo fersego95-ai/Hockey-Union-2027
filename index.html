@@ -3082,6 +3082,7 @@ function gIds(cat){return Object.keys(P).filter(function(id){return P[id].cat===
   .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
 function loadGym(force){
   if(!S.config||!db)return;
+  renderGym();return;
   if(!GY.unsub){
     GY.unsub=db.doc("plan/gym").onSnapshot(function(s){
       if(!GY.saveT&&!GY.busy)GY.data=gNorm(s.exists?s.data():null);
@@ -3112,29 +3113,21 @@ function loadGymWeek(force){
 /* vista del profe */
 function fdcStaffHtml(){
   var ids=Object.keys(P).filter(function(id){return P[id].fdc&&P[id].fdc.t;});
-  if(!ids.length)return "";
-  var ok=0,pend=[],falta=false;
-  ids.forEach(function(id){var t=P[id].fdc.t,e=FDCst[t];if(e==null){falta=true;fdcEstado(t,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});}else if(e==="aceptada")ok++;else pend.push(P[id].name||"");});
-  var h='<div class="hoybox" id="fdc-box"><b>Plantel Superior y Sub 19 hacen el gimnasio en Fuerza de Calidad</b><span class="small">Las rutinas se arman y se asignan allá, al equipo «Unión · Plantel Superior + Sub 19». Cada jugadora activa su cuenta desde su pantalla en esta app.</span>';
-  h+='<span class="small">'+(falta?'Revisando quién ya activó…':ok+' de '+ids.length+' jugadoras ya activaron su cuenta.')+'</span>';
-  if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
-  return h+'<a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir Fuerza de Calidad</a></div>';
+  var h='<div class="hoybox" id="fdc-box" style="gap:10px"><b>Asignar rutinas</b><span class="small">Las rutinas de gimnasio se arman y se asignan en Fuerza de Calidad: armalas en la Biblioteca y asignalas al equipo (o a una jugadora) desde el Calendario. Cada jugadora las ve en su cuenta de Fuerza de Calidad, carga los kilos y el esfuerzo.</span>'+
+    '<a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'#/calendario/equipos" target="_blank" rel="noopener">Asignar rutinas en Fuerza de Calidad</a>';
+  if(ids.length){
+    var ok=0,pend=[],falta=false;
+    ids.forEach(function(id){var t=P[id].fdc.t,e=FDCst[t];if(e==null){falta=true;fdcEstado(t,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});}else if(e==="aceptada")ok++;else pend.push(P[id].name||"");});
+    h+='<span class="small">'+(falta?'Revisando quién ya activó su cuenta…':ok+' de '+ids.length+' jugadoras ya activaron su cuenta (cada una lo hace desde su pantalla en esta app).')+'</span>';
+    if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
+  }
+  return h+'</div>';
 }
+/* El gimnasio se maneja todo en Fuerza de Calidad: acá solo queda el acceso para asignar rutinas
+   y ver quién activó su cuenta. Lo cargado antes en plan/gym queda guardado, sin usarse. */
 function renderGym(){
   var el=$("#sec-gym");if(!el||!S.config)return;
-  var h='<div><h2>Gimnasio</h2><p class="muted">Armá la biblioteca de ejercicios, las rutinas por bloques y asignalas a una categoría o a jugadoras sueltas. Cada jugadora ve su rutina en la app, carga los kilos de cada serie y el RPE al terminar.</p></div>';
-  h+=fdcStaffHtml();
-  h+='<div class="tabs" role="group" aria-label="Secciones de gimnasio">';
-  [["asig","Asignar y seguir"],["rut","Rutinas"],["lib","Biblioteca de ejercicios"]].forEach(function(t){
-    h+='<button type="button" class="tab" data-gtab="'+t[0]+'" aria-pressed="'+(GY.tab===t[0])+'">'+t[1]+'</button>';});
-  h+='<span class="small muted" id="gy-st" role="status" style="align-self:center">'+esc(GY.st)+'</span></div>';
-  if(!GY.loaded){el.innerHTML=h+'<p class="muted">Cargando…</p>';return;}
-  if(GY.tab==="lib")h+=gLibHtml();
-  else if(GY.tab==="rut")h+=gRutHtml();
-  else h+=gAsigHtml();
-  el.innerHTML=h;
-  if(GY.tab==="lib")renderGymList();
-  if(GY.tab==="asig")renderGymWeek();
+  el.innerHTML='<div><h2>Gimnasio</h2></div>'+fdcStaffHtml();
 }
 function gCatSel(id,val,extra){
   return '<select '+id+'>'+(extra?'<option value="">'+extra+'</option>':'')+GCATS.map(function(c){return '<option'+(c===val?" selected":"")+'>'+esc(c)+'</option>';}).join("")+'</select>';
@@ -3491,7 +3484,7 @@ function gLast(d,x){
 function gAthInner(){
   var fdc=A.info&&A.info.fdc;
   if(fdc&&fdc.t){if(FDCst[fdc.t]==null)fdcEstado(fdc.t,function(){var g=$("#ath-gym");if(g)g.innerHTML=fdcAthHtml(fdc);});return fdcAthHtml(fdc);}
-  if(!A.gym)return "";
+  return "";
   var hoy=A.fecha,ls=A.gym.filter(function(d){return d.fecha===hoy||(d.fecha>hoy)||(d.fecha<hoy&&d.fecha>=dPlus(hoy,-6)&&!d.fin)||d.id===A.gsel;});
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Abrí tu rutina, mirá el video de cada ejercicio y marcá cada serie con los kilos que usaste. Al final cargá el RPE.</p></div>';
   if(!ls.length)return h+'<p class="muted">No tenés rutinas de gimnasio asignadas para estos días.</p>';
