@@ -912,13 +912,18 @@ function renderPhases(){
   h+='</div>';
   $("#sec-phases").innerHTML=h;
 }
+/* Planificación: la Sub 19 se planifica junto con el Plantel Superior (mismo grupo que en las competencias) */
+function planCats(){
+  return rankGroups().map(function(g){return g.length>1?{id:g[0].id,name:g.map(function(c){return c.name;}).join(" + "),ids:g.map(function(c){return c.id;})}:g[0];});
+}
+function planIds(cid){var g=planCats().filter(function(c){return c.id===cid;})[0];return g&&g.ids?g.ids:[cid];}
 function fixSel(ws){
-  var cats=S.config.cats||[];
+  var cats=planCats();
   if(!cats.some(function(c){return c.id===sel.c;}))sel.c=cats.length?cats[0].id:null;
   if(!ws.some(function(w){return w.key===sel.w;})){var t=todayIdx(ws);sel.w=ws.length?ws[t<0?0:t].key:null;}
 }
 function renderGrid(){
-  var ws=weeks(),cats=S.config.cats||[],ph=S.config.phases||[];
+  var ws=weeks(),cats=planCats(),ph=S.config.phases||[];
   fixSel(ws);
   var t=todayIdx(ws);
   var h='<table class="grid"><thead><tr><th class="corner" rowspan="2" scope="col">Categoría</th>';
@@ -1015,7 +1020,7 @@ function mzCalc(v,p,t,d){
 function mzVift(pl){var ev=sortedEvals(pl),v=null;ev.forEach(function(e){if(e.vals&&typeof e.vals.t_ift==="number")v=e.vals.t_ift;});return v;}
 function mzTabla(x){
   var t=mzNum(x.mzT),p=mzNum(x.mzP),d=mzNum(x.mzD)||0,rt=mzNum(x.mzRT),ri=mzNum(x.mzRI);
-  var ids=Object.keys(P).filter(function(id){return P[id].cat===sel.c;});
+  var gi=planIds(sel.c),ids=Object.keys(P).filter(function(id){return gi.indexOf(P[id].cat)>=0;});
   if(!ids.length)return '<p class="small muted">Esta categoría todavía no tiene jugadoras cargadas.</p>';
   if(!t||!p)return '<p class="small muted">Elegí un ejercicio de la tabla o completá tiempo de carrera y % de VIFT para ver los metros de cada jugadora.</p>';
   var rows=ids.map(function(id){return {n:P[id].name||"Sin nombre",v:mzVift(P[id])};}).sort(function(a,b){return (b.v||0)-(a.v||0)||a.n.localeCompare(b.n,"es");});
@@ -1246,7 +1251,7 @@ function kgNum(v){var m=String(v||"").replace(",",".").match(/\d+(\.\d+)?/);retu
 function exKey(n){return String(n||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();}
 function renderProg(){
   var el=$("#sec-prog");if(!el||!S.config)return;
-  var ws=weeks(),cats=S.config.cats||[],cat=cats.filter(function(c){return c.id===sel.c;})[0];
+  var ws=weeks(),cats=planCats(),cat=cats.filter(function(c){return c.id===sel.c;})[0];
   if(!cat){el.innerHTML="";return;}
   var ex={},order=[],cols=[];
   ws.forEach(function(w,wi){
@@ -1283,7 +1288,7 @@ function renderProg(){
   el.innerHTML=h;
 }
 function renderEditor(){
-  var el=$("#sec-editor"),ws=weeks(),cats=S.config.cats||[];
+  var el=$("#sec-editor"),ws=weeks(),cats=planCats();
   fixSel(ws);
   var cat=cats.filter(function(c){return c.id===sel.c;})[0],wi=-1;
   ws.forEach(function(w,i){if(w.key===sel.w)wi=i;});
@@ -1881,7 +1886,7 @@ $("#sec-editor").addEventListener("click",function(e){
   else if(act==="copy-cats"&&canWrite){
     if(wi>=0)ensureSess(sel.c,sel.w,ws[wi].start);
     var src=clone(ensureW(sel.c,sel.w));
-    (S.config.cats||[]).forEach(function(c){
+    planCats().forEach(function(c){
       if(c.id===sel.c)return;ensureW(c.id,sel.w);S.cats[c.id].weeks[sel.w]=clone(src);dirty("cat:"+c.id);
       (src.sessions||[]).forEach(function(x){pzCopy(sel.c+"_"+sel.w+"_"+x.id,c.id+"_"+sel.w+"_"+x.id,x.tec);});
     });
@@ -3580,7 +3585,7 @@ function start(){
     showNotice('<p>Cargando…</p>');
     db=firebase.firestore();
     db.doc("plan/config").get().then(function(){
-      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();document.body.classList.add("tec");visita("profe");}},function(){}).then(function(){
+      return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();if(TCATS.indexOf("s19")>=0&&TCATS.indexOf("sup")<0)TCATS.push("sup");document.body.classList.add("tec");visita("profe");}},function(){}).then(function(){
         if(!isTec)return;
         var na=$("#nav-ajustes");if(na)na.hidden=true;
         return db.doc("atletas/"+me).get().then(function(a){if(a.exists)dual=true;},function(){});
