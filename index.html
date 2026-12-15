@@ -1848,7 +1848,7 @@ function hsEx(arr){arr=(Array.isArray(arr)?arr:[]).filter(function(r){return r&&
   return '<ul>'+arr.map(function(r){return '<li>'+esc(r.e||"Ejercicio")+(r.r?' — '+esc(r.r):'')+(r.k?' — <b>'+esc(r.k)+' kg</b>':'')+'</li>';}).join("")+'</ul>';}
 function hoyCuerpo(o){
   var x=o.x,k=hoyKey(o),pz=PZ[k],h='<div class="hsb">';
-  var meta=[];if(o.d.focus)meta.push('<span>Objetivo de la semana: <b>'+esc(o.d.focus)+'</b></span>');meta.push('<span>'+esc(o.w.phase.name||"")+'</span>');if(x.ev)meta.push('<span>Evaluación: <b>'+esc(x.ev)+'</b></span>');
+  var meta=[];meta.push('<span>'+esc(o.w.phase.name||"")+'</span>');if(x.ev)meta.push('<span>Evaluación: <b>'+esc(x.ev)+'</b></span>');
   h+='<div class="hsk">'+meta.join("")+'</div>';
   var mov=hsEx(x.mov),act=hsEx(x.act);
   if(mov||act)h+='<div><h4>Entrada en calor</h4>'+(mov?'<div class="small muted">Movilidad'+(x.movS?' · '+esc(x.movS)+' series':'')+'</div>'+mov:'')+(act?'<div class="small muted">Activación'+(x.actS?' · '+esc(x.actS)+' series':'')+'</div>'+act:'')+'</div>';
