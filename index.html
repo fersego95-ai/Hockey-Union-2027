@@ -2279,7 +2279,7 @@ function pila(full){
 }
 function syncAthlete(id){
   var pl=P[id];if(!pl||!pl.email||!db||!canWrite)return;
-  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",apodo:String(pl.apodo||"").trim(),club:(S.config&&S.config.club)||"",cat:pl.cat||"",
+  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",apodo:String(pl.apodo||"").trim(),club:(S.config&&S.config.club)||"",cat:pl.cat||"",fdc:pl.fdc||null,
     evals:sortedEvals(pl).map(function(e){return {date:e.date||"",vals:e.vals||{}};})}).catch(function(){});
 }
 function syncPub(){
@@ -3110,9 +3110,20 @@ function loadGymWeek(force){
 }
 
 /* vista del profe */
+function fdcStaffHtml(){
+  var ids=Object.keys(P).filter(function(id){return P[id].fdc&&P[id].fdc.t;});
+  if(!ids.length)return "";
+  var ok=0,pend=[],falta=false;
+  ids.forEach(function(id){var t=P[id].fdc.t,e=FDCst[t];if(e==null){falta=true;fdcEstado(t,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});}else if(e==="aceptada")ok++;else pend.push(P[id].name||"");});
+  var h='<div class="hoybox" id="fdc-box"><b>Plantel Superior y Sub 19 hacen el gimnasio en Fuerza de Calidad</b><span class="small">Las rutinas se arman y se asignan allá, al equipo «Unión · Plantel Superior + Sub 19». Cada jugadora activa su cuenta desde su pantalla en esta app.</span>';
+  h+='<span class="small">'+(falta?'Revisando quién ya activó…':ok+' de '+ids.length+' jugadoras ya activaron su cuenta.')+'</span>';
+  if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
+  return h+'<a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir Fuerza de Calidad</a></div>';
+}
 function renderGym(){
   var el=$("#sec-gym");if(!el||!S.config)return;
   var h='<div><h2>Gimnasio</h2><p class="muted">Armá la biblioteca de ejercicios, las rutinas por bloques y asignalas a una categoría o a jugadoras sueltas. Cada jugadora ve su rutina en la app, carga los kilos de cada serie y el RPE al terminar.</p></div>';
+  h+=fdcStaffHtml();
   h+='<div class="tabs" role="group" aria-label="Secciones de gimnasio">';
   [["asig","Asignar y seguir"],["rut","Rutinas"],["lib","Biblioteca de ejercicios"]].forEach(function(t){
     h+='<button type="button" class="tab" data-gtab="'+t[0]+'" aria-pressed="'+(GY.tab===t[0])+'">'+t[1]+'</button>';});
@@ -3444,6 +3455,23 @@ function loadAthGym(){
     upAthGym();
   },function(){A.gym=[];upAthGym();});
 }
+/* Gimnasio en Fuerza de Calidad: Plantel Superior y Sub 19 hacen el gimnasio en la app de FdC */
+var FDC_URL="https://nicodim23-ui.github.io/fuerza-de-calidad/",FDCst={};
+function fdcInv(t){return FDC_URL+"#/invitacion/"+encodeURIComponent(t);}
+/* La invitación de FdC se puede leer sin cuenta sabiendo el código: así sabemos si ya la activó */
+function fdcEstado(t,cb){
+  if(!t)return cb(null);if(FDCst[t]!=null)return cb(FDCst[t]);
+  fetch("https://firestore.googleapis.com/v1/projects/fuerza-de-calidad/databases/(default)/documents/invitaciones/"+encodeURIComponent(t))
+    .then(function(r){return r.ok?r.json():null;}).then(function(j){var e=j&&j.fields&&j.fields.estado&&j.fields.estado.stringValue||"";FDCst[t]=e;cb(e);},function(){cb(null);});
+}
+function fdcAthHtml(f){
+  var st=FDCst[f.t];
+  var h='<div><h2>Tu gimnasio</h2><p class="muted">Tu rutina de gimnasio está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos de cada serie.</p></div><div class="hoybox" style="gap:10px">';
+  if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
+  else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
+    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t)+'" target="_blank" rel="noopener">Activar mi gimnasio</a><a class="b" style="text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Ya la activé: abrir</a></div>';
+  return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
+}
 function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner();}
 function gAthDoc(id){return (A.gym||[]).filter(function(d){return d.id===id;})[0]||null;}
 function gOpen(id){var d=gAthDoc(id);A.gsel=id;A.gv=d&&d.rpe!=null?d.rpe:null;A.gm=d&&d.min?String(d.min):"";A.gmsg="";}
@@ -3461,6 +3489,8 @@ function gLast(d,x){
   return best;
 }
 function gAthInner(){
+  var fdc=A.info&&A.info.fdc;
+  if(fdc&&fdc.t){if(FDCst[fdc.t]==null)fdcEstado(fdc.t,function(){var g=$("#ath-gym");if(g)g.innerHTML=fdcAthHtml(fdc);});return fdcAthHtml(fdc);}
   if(!A.gym)return "";
   var hoy=A.fecha,ls=A.gym.filter(function(d){return d.fecha===hoy||(d.fecha>hoy)||(d.fecha<hoy&&d.fecha>=dPlus(hoy,-6)&&!d.fin)||d.id===A.gsel;});
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Abrí tu rutina, mirá el video de cada ejercicio y marcá cada serie con los kilos que usaste. Al final cargá el RPE.</p></div>';
