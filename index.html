@@ -227,6 +227,8 @@ button.b:disabled{opacity:.4;cursor:default}
 .exlist.one{grid-template-columns:minmax(0,1fr)}
 .ex{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px}
 .ex.kg{grid-template-columns:minmax(0,1fr) 72px 72px}
+.ex{align-items:start}
+.sbody textarea.exn{min-height:0;height:auto;resize:none;overflow:hidden;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
 .prog td,.prog th{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prog th:first-child,.prog td:first-child{text-align:left;white-space:normal;min-width:140px}
 .prog td small{color:var(--muted);font-weight:400;margin-left:2px}
@@ -1027,7 +1029,7 @@ function curWeek(){return weeks().filter(function(w){return w.key===sel.w;})[0]|
 function findSess(id){var wk=curWeek();if(!wk)return null;return ensureSess(sel.c,sel.w,wk.start).filter(function(x){return x.id===id;})[0]||null;}
 function exRow(sid,b,i,r,dis){
   var kg=b==="c1"||b==="c2";
-  return '<div class="ex'+(kg?' kg':'')+'" data-i="'+i+'"><input type="text" id="x-'+sid+'-'+b+'-'+i+'-e" data-k="e" value="'+esc(r.e||"")+'" placeholder="Ejercicio" aria-label="Ejercicio"'+dis+'>'+
+  return '<div class="ex'+(kg?' kg':'')+'" data-i="'+i+'"><textarea class="exn" rows="1" id="x-'+sid+'-'+b+'-'+i+'-e" data-k="e" placeholder="Ejercicio" aria-label="Ejercicio"'+dis+'>'+esc(r.e||"")+'</textarea>'+
     '<input type="text" id="x-'+sid+'-'+b+'-'+i+'-r" data-k="r" value="'+esc(r.r||"")+'" placeholder="Reps" aria-label="Repeticiones"'+dis+'>'+
     (kg?'<input type="text" inputmode="decimal" id="x-'+sid+'-'+b+'-'+i+'-k" data-k="k" value="'+esc(r.k||"")+'" placeholder="Kg" aria-label="Kilos"'+dis+'>':'')+'</div>';
 }
@@ -1381,9 +1383,17 @@ function renderEditor(){
   }
   h+='</div>';
   el.innerHTML=h;
+  fitExAll(el);
   renderProg();
   pzMountAll();
 }
+/* Nombre de ejercicio: baja de renglón y crece en alto para que se lea entero */
+function fitEx(t){if(!t||!t.classList||!t.classList.contains("exn"))return;t.style.height="auto";if(!t.scrollHeight)return;t.style.height=t.scrollHeight+2+"px";}
+function fitExAll(root){Array.prototype.forEach.call((root||document).querySelectorAll("textarea.exn"),fitEx);}
+document.addEventListener("input",function(e){fitEx(e.target);});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("exn"))e.preventDefault();});
+window.addEventListener("resize",function(){fitExAll();});
+if(window.ResizeObserver){var exRO=null;new ResizeObserver(function(){clearTimeout(exRO);exRO=setTimeout(function(){fitExAll($("#sec-editor"));},50);}).observe($("#sec-editor"));}
 var PUSHN=null;
 function pushCountTxt(){return PUSHN===0?'Todavía ninguna jugadora activó el aviso.':(PUSHN===1?'1 jugadora tiene el aviso activado.':PUSHN+' jugadoras tienen el aviso activado.');}
 function pushCountLoad(){if(!db||!canWrite||PUSHN!=null)return;PUSHN=-1;db.collection("push").get().then(function(q){PUSHN=q.size;var el=$("#push-count");if(el)el.textContent=pushCountTxt();},function(){PUSHN=null;});}

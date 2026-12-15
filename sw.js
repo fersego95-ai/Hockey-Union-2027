@@ -1,6 +1,6 @@
 /* Service worker mínimo: permite instalar la app y abrirla aunque falle la conexión.
    Siempre intenta traer la versión nueva de la red; usa la guardada solo si no hay internet. */
-var CACHE="hockey-union-v4";
+var CACHE="hockey-union-v5";
 var BASE=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./apple-touch-icon.png","./favicon.png"];
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(BASE);}).then(function(){return self.skipWaiting();}));
