@@ -303,6 +303,29 @@ button.b:disabled{opacity:.4;cursor:default}
 .chartc svg text{font-family:var(--body);font-size:11px;fill:var(--muted)}
 .chartc svg text.v{fill:var(--fg);font-weight:600}
 .chartc .hit:hover + .dot{r:6}
+/* Chat jugadora ↔ preparador físico */
+#nav-menu.conchat::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle}
+.chb{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font:700 .75rem var(--body);text-align:center;vertical-align:middle}
+.chwrap{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){.chwrap{grid-template-columns:1fr}.chwrap.open .chlist{display:none}.chwrap:not(.open) .chthread{display:none}}
+.chlist{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow-y:auto}
+.chi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.chi[aria-pressed="true"]{border-color:var(--accent)}
+.chi:focus-visible{outline:2px solid var(--accent)}
+.chi .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.chi .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem;color:var(--muted)}
+.chthread{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:340px}
+.chhead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chmsgs{flex:1;display:flex;flex-direction:column;gap:6px;padding:12px;max-height:58vh;overflow-y:auto}
+.chm{max-width:80%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;line-height:1.35}
+.chm small{display:block;font-size:.7rem;opacity:.7;margin-top:2px;text-align:right}
+.chm.yo{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.chm.otro{align-self:flex-start;background:var(--sunk);border-bottom-left-radius:4px}
+.chday{align-self:center;font-size:.75rem;color:var(--muted);margin:6px 0}
+.chform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.chform textarea{flex:1;min-height:44px;max-height:140px;resize:vertical}
+.chquick{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.chquick button{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--fg)}
 .atabs{display:flex;gap:4px;background:var(--sunk);border-radius:12px;padding:4px;max-width:560px;width:100%;position:sticky;top:0;z-index:5}
 .atabs button{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:9px;font:600 1rem var(--body);color:var(--muted);cursor:pointer}
 .atabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -685,6 +708,7 @@ var FIREBASE_CONFIG = {
         <div id="menu-pop" class="mpop" hidden>
       <a href="#planteles" id="nav-planteles" data-view="planteles">Planteles</a>
       <a href="#horarios" id="nav-horarios" data-view="horarios">Horarios</a>
+      <a href="#mensajes" id="nav-mensajes" data-view="mensajes">Mensajes <span class="chb" id="chat-badge" hidden></span></a>
       <a href="#wellness" id="nav-wellness" data-view="wellness">Wellness y RPE</a>
       <a href="#asistencia" id="nav-asistencia" data-view="asistencia">Asistencia</a>
       <a href="#planificacion" id="nav-planificacion" data-view="planificacion">Planificación</a>
@@ -727,6 +751,9 @@ var FIREBASE_CONFIG = {
     <div class="view" id="view-wellness" hidden>
     <section id="sec-wellness"></section>
     </div>
+    <div class="view" id="view-mensajes" hidden>
+    <section id="sec-chat"></section>
+    </div>
     <div class="view" id="view-ajustes" hidden>
     <section id="sec-settings"></section>
     </div>
@@ -742,7 +769,7 @@ var LOADTXT=["Sin definir","Muy liviana","Liviana","Media","Alta","Muy alta"];
 var db=null,canWrite=true,isTec=false,TCATS=[],MODE="staff",dual=false,athStarted=false,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
 var timers={},busy={},again={},hadErr=false,edMsg="";
 var pendingImport=null,impMsg="",mailMsg="",me="";
-var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","planificacion","gimnasio","ajustes"];
+var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","planificacion","gimnasio","mensajes","ajustes"];
 var $=function(s){return document.querySelector(s);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function clone(o){return JSON.parse(JSON.stringify(o));}
@@ -1810,6 +1837,112 @@ function addPlayer(cat){
   var n=document.getElementById("pl-new-"+cat);if(n)n.focus();
 }
 function renderLite(){renderHeader();renderHome();renderPhases();renderGrid();renderEditor();renderRoster();}
+/* ---------- Chat jugadora ↔ preparador físico ----------
+   chats/{mail}: resumen (último mensaje y cuántos sin leer de cada lado); chats/{mail}/msgs: los mensajes. */
+var CH={list:null,unsub:null,sel:null,msgs:null,unsubM:null,err:false,nuevo:false},CHA={doc:null,msgs:null,unsub:null,unsubM:null};
+function chHora(ts){var d=ts&&ts.toDate?ts.toDate():(ts?new Date(ts):null);if(!d)return "";var hoy=new Date(),ay=new Date(Date.now()-864e5);
+  var hm=d.getHours()+":"+("0"+d.getMinutes()).slice(-2);if(d.toDateString()===hoy.toDateString())return hm;if(d.toDateString()===ay.toDateString())return "ayer "+hm;return d.getDate()+"/"+(d.getMonth()+1)+" "+hm;}
+function chDia(ts){var d=ts&&ts.toDate?ts.toDate():null;if(!d)return "";var hoy=new Date();if(d.toDateString()===hoy.toDateString())return "Hoy";if(d.toDateString()===new Date(Date.now()-864e5).toDateString())return "Ayer";return largo(d);}
+function chMsgsHtml(ms,yo){
+  if(!ms)return '<p class="muted small">Cargando…</p>';
+  if(!ms.length)return '<p class="muted small" style="text-align:center">Todavía no hay mensajes.</p>';
+  var h="",dia="";ms.forEach(function(m){var dd=chDia(m.ts);if(dd&&dd!==dia){dia=dd;h+='<span class="chday">'+esc(dd)+'</span>';}
+    h+='<div class="chm '+(m.de===yo?"yo":"otro")+'">'+esc(m.t)+'<small>'+esc(chHora(m.ts))+'</small></div>';});
+  return h;
+}
+function chScroll(){var b=document.querySelector(".chmsgs");if(b)b.scrollTop=b.scrollHeight;}
+function chEnviar(mail,de,txt,extra){
+  txt=String(txt||"").trim().slice(0,1000);if(!txt||!mail)return Promise.resolve(false);
+  var FV=firebase.firestore.FieldValue,b=db.batch(),ref=db.doc("chats/"+mail);
+  b.set(ref.collection("msgs").doc(),{de:de,t:txt,ts:FV.serverTimestamp()});
+  var r={ult:FV.serverTimestamp(),ultTxt:txt.slice(0,140),ultDe:de};
+  if(de==="pf"){r.sinAt=FV.increment(1);r.sinPF=0;}else{r.sinPF=FV.increment(1);r.sinAt=0;}
+  if(extra)Object.keys(extra).forEach(function(k){r[k]=extra[k];});
+  b.set(ref,r,{merge:true});
+  return b.commit().then(function(){return true;});
+}
+/* --- lado del PF --- */
+function chatStaffStart(){
+  if(CH.unsub||!db||!canWrite||isTec)return;
+  CH.unsub=db.collection("chats").onSnapshot(function(q){
+    CH.err=false;CH.list=q.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){var x=a.ult&&a.ult.toMillis?a.ult.toMillis():0,y=b.ult&&b.ult.toMillis?b.ult.toMillis():0;return y-x;});
+    chBadge();var v=$("#view-mensajes");if(v&&!v.hidden)renderChatStaff(true);
+  },function(){CH.err=true;var v=$("#view-mensajes");if(v&&!v.hidden)renderChatStaff();});
+}
+function chBadge(){var n=(CH.list||[]).filter(function(c){return (c.sinPF||0)>0;}).length,b=$("#chat-badge");if(b){b.hidden=!n;b.textContent=n;}
+  var m=$("#nav-menu");if(m)m.classList.toggle("conchat",n>0);}
+function chPlayerByMail(m){var k=Object.keys(P).filter(function(id){return P[id].email===m;})[0];return k?P[k]:null;}
+function chNombre(c){var pl=chPlayerByMail(c.id);return pl?pl.name:(c.nombre||c.id);}
+function chAbrir(mail){
+  if(CH.unsubM){CH.unsubM();CH.unsubM=null;}
+  CH.sel=mail;CH.msgs=null;CH.nuevo=false;renderChatStaff();
+  CH.unsubM=db.collection("chats/"+mail+"/msgs").orderBy("ts").limitToLast(300).onSnapshot(function(q){
+    CH.msgs=q.docs.map(function(d){return d.data();});var b=$("#ch-msgs");if(b){b.innerHTML=chMsgsHtml(CH.msgs,"pf");chScroll();}
+    var c=(CH.list||[]).filter(function(x){return x.id===mail;})[0];if(c&&(c.sinPF||0)>0&&CH.sel===mail)db.doc("chats/"+mail).set({sinPF:0},{merge:true}).catch(function(){});
+  },function(){var b=$("#ch-msgs");if(b)b.innerHTML='<p class="low small">No se pudieron leer los mensajes.</p>';});
+}
+function renderChatStaff(soloLista){
+  var el=$("#sec-chat");if(!el||!S.config)return;chatStaffStart();
+  var act=document.activeElement;if(soloLista&&act&&act.id==="ch-txt"){var l=$("#ch-list");if(l)l.innerHTML=chListHtml();return;}
+  var h='<div><h2>Mensajes</h2><p class="muted">Charlá con cada jugadora: si le duele algo o no entiende algo de la rutina, te escribe acá y lo ves con el número en el menú.</p></div>';
+  if(CH.err){el.innerHTML=h+'<p class="low">Todavía no se pueden usar los mensajes: falta pegar las reglas nuevas en Firebase.</p>';return;}
+  h+='<div class="chwrap'+(CH.sel||CH.nuevo?" open":"")+'"><div><div class="row" style="margin-bottom:8px"><button type="button" class="b" data-ch="nuevo">+ Escribirle a una jugadora</button></div><div class="chlist" id="ch-list">'+chListHtml()+'</div></div>';
+  h+='<div class="chthread">';
+  if(CH.nuevo){
+    var con=Object.keys(P).filter(function(id){return P[id].email;}).sort(function(a,b){return String(P[a].name).localeCompare(String(P[b].name),"es");});
+    h+='<div class="chhead"><button type="button" class="b ico" data-ch="volver" aria-label="Volver">‹</button><b>Nuevo mensaje</b></div><div style="padding:14px;display:flex;flex-direction:column;gap:10px">'+
+      '<label class="f"><span>Jugadora</span><select id="ch-para"><option value="">Elegí a quién</option>'+con.map(function(id){var c=catName(P[id].cat);return '<option value="'+esc(P[id].email)+'">'+esc(P[id].name)+' · '+esc(c)+'</option>';}).join("")+'</select></label>'+
+      '<p class="small muted">Solo aparecen las que ya se registraron en la app.</p><div><button type="button" class="b pri" data-ch="ir">Abrir chat</button></div></div>';
+  }else if(CH.sel){
+    h+='<div class="chhead"><button type="button" class="b ico" data-ch="volver" aria-label="Volver a la lista">‹</button><div style="flex:1"><b>'+esc(chNombre({id:CH.sel}))+'</b><div class="small muted">'+esc((function(){var pl=chPlayerByMail(CH.sel);return pl?catName(pl.cat):"";})())+'</div></div></div>'+
+      '<div class="chmsgs" id="ch-msgs">'+chMsgsHtml(CH.msgs,"pf")+'</div>'+
+      '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" data-ch="enviar">Enviar</button></div>';
+  }else h+='<p class="muted" style="padding:20px">Elegí una conversación de la lista.</p>';
+  el.innerHTML=h+'</div></div>';chScroll();
+}
+function chListHtml(){
+  if(!CH.list)return '<p class="muted small">Cargando…</p>';
+  if(!CH.list.length)return '<p class="muted small">Todavía no hay conversaciones.</p>';
+  return CH.list.map(function(c){var n=c.sinPF||0;return '<button type="button" class="chi" data-chsel="'+esc(c.id)+'" aria-pressed="'+(c.id===CH.sel)+'"><span class="t"><b>'+esc(chNombre(c))+'</b><span>'+(c.ultDe==="pf"?"Vos: ":"")+esc(c.ultTxt||"")+'</span></span><span class="small muted">'+esc(chHora(c.ult))+'</span>'+(n?'<span class="chb">'+n+'</span>':'')+'</button>';}).join("");
+}
+$("#sec-chat").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.chsel){chAbrir(b.dataset.chsel);var t=$("#ch-txt");if(t&&window.innerWidth>760)t.focus();return;}
+  var a=b.dataset.ch;
+  if(a==="nuevo"){if(CH.unsubM){CH.unsubM();CH.unsubM=null;}CH.sel=null;CH.nuevo=true;renderChatStaff();return;}
+  if(a==="volver"){if(CH.unsubM){CH.unsubM();CH.unsubM=null;}CH.sel=null;CH.nuevo=false;renderChatStaff();return;}
+  if(a==="ir"){var m=$("#ch-para").value;if(m)chAbrir(m);return;}
+  if(a==="enviar"){var t=$("#ch-txt"),v=t.value;if(!v.trim())return;b.disabled=true;var pl=chPlayerByMail(CH.sel);
+    chEnviar(CH.sel,"pf",v,pl?{nombre:pl.name||"",cat:pl.cat||""}:null).then(function(){t.value="";b.disabled=false;t.focus();},function(){b.disabled=false;alert("No se pudo enviar. Revisá la conexión.");});}
+});
+$("#sec-chat").addEventListener("keydown",function(e){if(e.target.id==="ch-txt"&&e.key==="Enter"&&!e.shiftKey&&window.innerWidth>760){e.preventDefault();var b=document.querySelector('[data-ch="enviar"]');if(b)b.click();}});
+/* --- lado de la jugadora --- */
+function athChatStart(){
+  if(CHA.unsub||!db||!me)return;
+  CHA.unsub=db.doc("chats/"+me).onSnapshot(function(d){CHA.doc=d.exists?d.data():{};athChatBadge();},function(){CHA.doc=null;});
+}
+function athChatBadge(){var n=CHA.doc&&CHA.doc.sinAt||0,b=document.querySelector('[data-atab="chat"] .chb');if(b){b.hidden=!n;b.textContent=n;}}
+function athChatOpen(){
+  if(CHA.unsubM)return;
+  CHA.unsubM=db.collection("chats/"+me+"/msgs").orderBy("ts").limitToLast(300).onSnapshot(function(q){
+    CHA.msgs=q.docs.map(function(d){return d.data();});var b=$("#ch-msgs");if(b){b.innerHTML=chMsgsHtml(CHA.msgs,"at");chScroll();}
+    if(A.tab==="chat"&&CHA.doc&&(CHA.doc.sinAt||0)>0)db.doc("chats/"+me).set({sinAt:0},{merge:true}).catch(function(){});
+  },function(){var b=$("#ch-msgs");if(b)b.innerHTML='<p class="low small">Todavía no se pueden usar los mensajes.</p>';});
+}
+function athChatHtml(){
+  athChatOpen();
+  var q=["Me duele algo","No entiendo un ejercicio","No voy a poder ir","Tengo una consulta"];
+  return '<div><h2>Mensajes con el profe</h2><p class="muted">Si te duele algo o no entendés algo de la rutina, escribile al preparador físico.</p></div>'+
+    '<div class="chthread"><div class="chmsgs" id="ch-msgs">'+chMsgsHtml(CHA.msgs,"at")+'</div>'+
+    '<div class="chquick">'+q.map(function(t){return '<button type="button" data-chq="'+esc(t)+'">'+esc(t)+'</button>';}).join("")+'</div>'+
+    '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" id="ch-send">Enviar</button></div></div>';
+}
+$("#ath").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.chq){var t=$("#ch-txt");if(t){t.value=b.dataset.chq+": ";t.focus();}return;}
+  if(b.id==="ch-send"){var t2=$("#ch-txt"),v=t2.value;if(!v.trim())return;b.disabled=true;
+    chEnviar(me,"at",v,{nombre:A.info&&A.info.nombre||"",cat:A.info&&A.info.cat||""}).then(function(){t2.value="";b.disabled=false;},function(){b.disabled=false;alert("No se pudo enviar. Revisá tu conexión.");});}
+});
 function renderAll(force){
   if(!S.config)return;
   if(MODE==="ath")return;
@@ -1822,6 +1955,7 @@ function renderAll(force){
   if(force||!(a&&a.closest&&a.closest("#sec-editor")))renderEditor();
   if(force||!(a&&a.closest&&a.closest("#sec-roster")))renderRoster();
   if(force||!(a&&a.closest&&a.closest("#sec-settings")))renderSettings();
+  if(!isTec)chatStaffStart();
   if(isTec&&!(S.config.cats||[]).length){$("#sec-editor").innerHTML='<div class="editor"><h3>Todavía no tenés categorías asignadas</h3><p class="muted">Pedile al preparador físico que te asigne tus categorías en Ajustes → Profes. Después volvé a abrir la app.</p></div>';}
   setStatus();
 }
@@ -2168,6 +2302,7 @@ function showView(v,force){
   if(v==="wellness")loadWellness(!!force);
   if(v==="asistencia")loadAsist(!!force);
   if(v==="gimnasio")loadGym(!!force);
+  if(v==="mensajes")renderChatStaff();
 }
 $("#app").addEventListener("click",function(e){var a=e.target.closest("a[data-view]");if(a)showView(a.dataset.view,true);});
 window.addEventListener("hashchange",function(){showView();});
@@ -2789,7 +2924,7 @@ function loadAth(){
       if(d.exists){A.ans=clone(d.data());A.done=true;}
       return Promise.all(RT.map(function(t){
         return db.doc("atletas/"+me+"/rpe/"+A.fecha+"_"+t[0]).get().then(function(r){A.rpe[t[0]]=r.exists?r.data():null;},function(){A.rpe[t[0]]=null;});
-      })).then(function(){selRpe(A.rt);renderAth();loadAthExtra();loadAthGym();});
+      })).then(function(){selRpe(A.rt);renderAth();loadAthExtra();loadAthGym();athChatStart();});
     });
   }).catch(function(){
     athMsg('<h3>No se pudo abrir tu wellness</h3><p class="muted">Revisá tu conexión y volvé a abrir la app. Si sigue igual, avisale a tu preparador físico.</p>');
@@ -2825,7 +2960,9 @@ function renderAth(){
        '<div><button type="button" class="b pri" id="ath-send" style="padding:12px 28px;font-size:1rem">Enviar</button></div>';
   }
   var inst=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button></div>';
+  var nCh=CHA.doc&&CHA.doc.sinAt||0;
+  var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests"&&A.tab!=="chat")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button><button type="button" role="tab" data-atab="chat" aria-selected="'+(A.tab==="chat")+'">💬 Profe <span class="chb"'+(nCh?'':' hidden')+'>'+nCh+'</span></button></div>';
+  if(A.tab==="chat"){el.innerHTML=tabs+athChatHtml();chScroll();if(nCh)db.doc("chats/"+me).set({sinAt:0},{merge:true}).catch(function(){});return;}
   if(A.tab==="tests"){el.innerHTML=tabs+'<div id="ath-tests" style="display:flex;flex-direction:column;gap:14px">'+misTests()+'</div>';return;}
   el.innerHTML=tabs+pushCard()+h+'</div>'+gAthHtml()+rpeHtml()+'<div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
 }
