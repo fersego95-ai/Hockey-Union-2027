@@ -221,6 +221,14 @@ button.b:disabled{opacity:.4;cursor:default}
 .mini input[type=text]{width:90px}
 .mini input[type=date]{width:150px}
 .grps{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.mz{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.mz .mzin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.mz .mzin input[type=text]{width:70px}
+.mz select{max-width:100%}
+.mzt{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}
+.mzt th,.mzt td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.mzt th{font-weight:600;color:var(--muted)}
+.mzwrap{overflow-x:auto}
 @media (max-width:640px){ .srow{grid-template-columns:minmax(0,1fr)} }
 /* wellness */
 .wq{display:flex;flex-direction:column;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -976,6 +984,70 @@ function exList(x,b,dis,one){
 }
 function mini(x,f,label,dis){return '<label class="mini">'+label+' <input type="text" id="x-'+x.id+'-'+f+'" data-sf="'+f+'" value="'+esc(x[f]||"")+'"'+dis+'></label>';}
 function srow(lab,body){return '<div class="srow"><div class="slab">'+lab+'</div><div class="sbody">'+body+'</div></div>';}
+/* Metabólico por VIFT: copia de la hoja de Buchheit (30-15 IFT, trad. D. Peso) */
+var MZPRE=[
+ ["Central",180,86,"","",0,"–","5 a 6","3'","85–88% en línea recta, carrera continua"],
+ ["Central",45,90,15,"pasiva",0,"7'-8'","2 a 3","3'"],
+ ["Central",30,90,15,"pasiva",0,"7'-8'","2 a 3","3'"],
+ ["Central",30,90,30,40,0,"más de 12'","2","3'"],
+ ["Central",30,93,30,"pasiva",40,"12'","2 a 3","3'"],
+ ["Central",15,100,15,"pasiva",0,"10'","2 a 3","3'"],
+ ["Central",15,95,15,25,40,"15'","2","3'"],
+ ["Periférica",20,95,20,"pasiva",0,"7'-8'","2","6-7' activa"],
+ ["Periférica",20,90,20,45,30,"7'-8'","2","6-7' activa"],
+ ["Periférica",20,95,15,"pasiva",30,"7'-8'","2","6-7' activa"],
+ ["Periférica",15,100,15,"pasiva",40,"7'-8'","2","6-7' activa"],
+ ["Periférica",15,95,15,25,0,"7'","2","6-7' activa"],
+ ["Periférica",15,95,10,"pasiva",40,"7'","2","6-7' activa"],
+ ["Periférica",10,90,10,"pasiva",10,"6'","2","6-7' activa"],
+ ["Periférica",10,95,10,"pasiva",0,"6'","2","6-7' activa"],
+ ["Periférica",3,"sprint",17,"pasiva",10,"6'","2","6-7' activa","Sprint de 20 m o 2 × ida y vuelta en 10 m"]
+];
+function mzNum(v){var n=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(n)?n:null;}
+function mzPreTxt(r){return r[0]+": "+(r[1]>=60?(r[1]/60)+"'":r[1]+'"')+" al "+(r[2]==="sprint"?"sprint":r[2]+"%")+(r[3]!==""?" / "+r[3]+'" '+(r[4]==="pasiva"?"pasiva":"al "+r[4]+"%"):"")+(r[5]?", ida y vuelta en "+r[5]+" m":", línea recta");}
+/* Igual que la hoja: cada cambio de dirección cuesta 0,7 s */
+function mzCalc(v,p,t,d){
+  var ms=v/3.6*p/100,E=ms*t;
+  if(!d)return {E:E};
+  var H=Math.floor(E/d),G=ms*(t-H*0.7),J=G<H*d?H-1:H,L=G<J*d?J-1:J;if(L<0)L=0;
+  var M=ms*(t-L*0.7);return {E:E,M:M,N:L,R:M-L*d};
+}
+function mzVift(pl){var ev=sortedEvals(pl),v=null;ev.forEach(function(e){if(e.vals&&typeof e.vals.t_ift==="number")v=e.vals.t_ift;});return v;}
+function mzTabla(x){
+  var t=mzNum(x.mzT),p=mzNum(x.mzP),d=mzNum(x.mzD)||0,rt=mzNum(x.mzRT),ri=mzNum(x.mzRI);
+  var ids=Object.keys(P).filter(function(id){return P[id].cat===sel.c;});
+  if(!ids.length)return '<p class="small muted">Esta categoría todavía no tiene jugadoras cargadas.</p>';
+  if(!t||!p)return '<p class="small muted">Elegí un ejercicio de la tabla o completá tiempo de carrera y % de VIFT para ver los metros de cada jugadora.</p>';
+  var rows=ids.map(function(id){return {n:P[id].name||"Sin nombre",v:mzVift(P[id])};}).sort(function(a,b){return (b.v||0)-(a.v||0)||a.n.localeCompare(b.n,"es");});
+  var rec=rt&&ri;
+  var h='<div class="mzwrap"><table class="mzt"><thead><tr><th>Jugadora</th><th>VIFT</th><th>Línea recta</th>'+(d?'<th>Ida y vuelta en '+num(d)+' m</th>':'')+(rec?'<th>Recuperación al '+num(ri)+'%</th>':'')+'</tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr><td>'+esc(r.n)+'</td>';
+    if(!r.v){h+='<td colspan="'+(2+(d?1:0)+(rec?1:0))+'" class="muted">Sin 30-15 IFT cargado</td></tr>';return;}
+    var c=mzCalc(r.v,p,t,d);
+    h+='<td>'+num(r.v)+' km/h</td><td>'+Math.round(c.E)+' m</td>';
+    if(d)h+='<td>'+c.N+(c.N===1?' tramo':' tramos')+' y '+Math.round(c.R)+' m <span class="muted">('+Math.round(c.M)+' m)</span></td>';
+    if(rec)h+='<td>'+Math.round(r.v/3.6*ri/100*rt)+' m</td>';
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div><p class="small muted">Como en la hoja de Buchheit: cada cambio de dirección descuenta 0,7 s de carrera. Un tramo es un largo de '+(d?num(d):"la distancia")+' m.</p>';
+}
+function mzRef(){
+  var h='<details><summary class="small">Tabla de prescripción por VIFT (Buchheit)</summary><div class="mzwrap"><table class="mzt"><thead><tr><th>Adaptación más…</th><th>Carrera</th><th>% VIFT</th><th>Recuperación</th><th>Intensidad recup.</th><th>Modalidad</th><th>Duración máx. por serie</th><th>Series</th><th>Pausa entre series</th></tr></thead><tbody>';
+  MZPRE.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+(r[1]>=60?(r[1]/60)+"'":r[1]+'"')+'</td><td>'+(r[2]==="sprint"?"Sprint":(r[9]?"85–88%":r[2]+"%"))+'</td><td>'+(r[3]!==""?r[3]+'"':"–")+'</td><td>'+(r[4]===""?"–":r[4]==="pasiva"?"Pasiva":r[4]+"%")+'</td><td>'+(r[10]||r[9]&&r[2]==="sprint"?esc(r[9]):(r[5]?"Ida y vuelta en "+r[5]+" m":"En línea recta"))+'</td><td>'+r[6]+'</td><td>'+r[7]+'</td><td>'+r[8]+'</td></tr>';});
+  return h+'</tbody></table></div><p class="small muted">Como la VIFT es más alta que la velocidad aeróbica máxima, los % son más bajos que los que se usan con la VAM. Buchheit M. J Strength Cond Res 22(2):365-374, 2008.</p></details>';
+}
+function mzHtml(x,dis){
+  var id=esc(x.id),pre=x.mzPre!=null&&x.mzPre!==""?+x.mzPre:-1;
+  var h='<div class="mz"><b>Intermitente por VIFT</b><label class="f"><span>Ejercicio de la tabla</span><select id="x-'+id+'-mzPre" data-mzpre="1"'+dis+'><option value="">A mano</option>';
+  MZPRE.forEach(function(r,i){h+='<option value="'+i+'"'+(i===pre?" selected":"")+'>'+esc(mzPreTxt(r))+'</option>';});
+  h+='</select></label>';
+  if(pre>=0&&MZPRE[pre][2]==="sprint")h+='<p class="small">'+esc(MZPRE[pre][9])+', 17" de pausa pasiva.</p>';
+  h+='<div class="mzin">'+mini(x,"mzT","Carrera (s)",dis)+mini(x,"mzP","% VIFT",dis)+mini(x,"mzD","Ida y vuelta (m, 0 = recta)",dis)+mini(x,"mzRT","Recup. (s)",dis)+mini(x,"mzRI","Recup. % VIFT (vacío = pasiva)",dis)+'</div>';
+  h+='<div class="mzin">'+mini(x,"mzDur","Duración por serie",dis)+mini(x,"mzS","Series",dis)+mini(x,"mzRS","Pausa entre series",dis)+'</div>';
+  h+='<div data-mztab>'+mzTabla(x)+'</div>'+mzRef()+'</div>';
+  return h;
+}
 /* Pizarra de hockey: 4 canchas por sesión para los técnicos */
 var PZ={},PZopen={},pzT={};
 var PZW=1000,PZH=620,PZM=24;
@@ -1165,7 +1237,7 @@ function sessHtml(x,n,wi,w,dis){
   for(var i=0;i<5;i++)gh+='<label class="f"><span>G'+(i+1)+'</span><input type="text" id="x-'+id+'-g'+i+'" data-g="'+i+'" value="'+esc(g[i]||"")+'" placeholder="Metros"'+dis+'></label>';
   gh+='</div>';
   h+=srow('Metabólico<input type="text" id="x-'+id+'-metT" data-sf="metT" value="'+esc(x.metT||"")+'" placeholder="Glucólisis rápida 90 %" aria-label="Tipo de metabólico"'+dis+'>',
-    '<textarea id="x-'+id+'-met" data-sf="met" style="min-height:64px" placeholder="Pasadas, pausas, bloques y macro" aria-label="Detalle del metabólico"'+dis+'>'+esc(x.met||"")+'</textarea>'+gh+
+    '<textarea id="x-'+id+'-met" data-sf="met" style="min-height:64px" placeholder="Pasadas, pausas, bloques y macro" aria-label="Detalle del metabólico"'+dis+'>'+esc(x.met||"")+'</textarea>'+mzHtml(x,dis)+gh+
     '<div class="row">'+mini(x,"vol","Volumen total",dis)+mini(x,"tpo","Tiempo total",dis)+'</div>');
   h+=srow('Notas','<textarea id="x-'+id+'-nota" data-sf="nota" style="min-height:56px" aria-label="Notas de la sesión"'+dis+'>'+esc(x.nota||"")+'</textarea>');
   return h+'</div>';
@@ -1744,7 +1816,14 @@ $("#sec-editor").addEventListener("input",function(e){
   if(t.id==="f-focus"){w.focus=t.value;dirty("cat:"+sel.c);return;}
   var box=t.closest("[data-s]");if(!box)return;
   var x=findSess(box.dataset.s);if(!x)return;
-  if(t.dataset.sf){if(t.dataset.sf==="date"&&!t.value)return;x[t.dataset.sf]=t.value;}
+  if(t.dataset.mzpre!=null){
+    var r=MZPRE[+t.value];x.mzPre=t.value;
+    if(r){x.mzT=String(r[1]);x.mzP=r[2]==="sprint"?"":String(r[2]);x.mzD=String(r[5]||0);x.mzRT=r[3]===""?"":String(r[3]);x.mzRI=typeof r[4]==="number"?String(r[4]):"";x.mzDur=r[6];x.mzS=r[7];x.mzRS=r[8];
+      if(!x.metT)x.metT=r[0]==="Central"?"Intermitente por VIFT (central)":"Intermitente por VIFT (periférico)";}
+    dirty("cat:"+sel.c);renderEditor();var ns=document.getElementById(t.id);if(ns)ns.focus();return;
+  }
+  if(t.dataset.sf){if(t.dataset.sf==="date"&&!t.value)return;x[t.dataset.sf]=t.value;
+    if(/^mz(T|P|D|RT|RI)$/.test(t.dataset.sf)){var tb=box.querySelector("[data-mztab]");if(tb)tb.innerHTML=mzTabla(x);}}
   else if(t.dataset.g!=null){if(!Array.isArray(x.g))x.g=["","","","",""];x.g[+t.dataset.g]=t.value;}
   else if(t.dataset.k){
     var row=t.closest(".ex"),list=t.closest(".exlist"),bk=list.dataset.b,i=+row.dataset.i;
