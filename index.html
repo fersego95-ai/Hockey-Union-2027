@@ -297,6 +297,18 @@ button.b:disabled{opacity:.4;cursor:default}
 .aopt button[aria-pressed="true"][data-as="a"]{background:var(--warn);color:#fff;border-color:var(--warn)}
 .aopt button[aria-pressed="true"][data-as="j"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 @media (max-width:560px){.arow{grid-template-columns:1fr}.arow .st{order:3}}
+.tacard{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.tacard summary{display:flex;flex-direction:column;gap:2px;padding:12px 14px;cursor:pointer}
+.tabody{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
+.tatxt{white-space:pre-line;margin:0}
+.tachk{display:flex;align-items:center;gap:8px;cursor:pointer}
+.tachk input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.tarow{grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr)}
+.tanota{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.arow .st.taok{color:#1E9E5A;font-weight:700}
+.tath{border-left:5px solid var(--accent)}
+.tanotaath{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;padding:10px 12px;margin:0}
+@media (max-width:560px){.tarow{grid-template-columns:1fr}}
 .charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .chartc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .chartc .ct{font-weight:600;font-size:.9rem}
@@ -716,6 +728,7 @@ var FIREBASE_CONFIG = {
       <a href="#mensajes" id="nav-mensajes" data-view="mensajes">Mensajes <span class="chb" id="chat-badge" hidden></span></a>
       <a href="#wellness" id="nav-wellness" data-view="wellness">Wellness y RPE</a>
       <a href="#asistencia" id="nav-asistencia" data-view="asistencia">Asistencia</a>
+      <a href="#tarea" id="nav-tarea" data-view="tarea">Tarea</a>
       <a href="#planificacion" id="nav-planificacion" data-view="planificacion">Planificación</a>
       <a href="#gimnasio" id="nav-gimnasio" data-view="gimnasio">Gimnasio</a>
       <a href="#ajustes" id="nav-ajustes" data-view="ajustes">Ajustes</a>
@@ -753,6 +766,9 @@ var FIREBASE_CONFIG = {
     <div class="view" id="view-asistencia" hidden>
     <section id="sec-asist"></section>
     </div>
+    <div class="view" id="view-tarea" hidden>
+    <section id="sec-tarea" style="display:flex;flex-direction:column;gap:16px"></section>
+    </div>
     <div class="view" id="view-wellness" hidden>
     <section id="sec-wellness"></section>
     </div>
@@ -774,7 +790,7 @@ var LOADTXT=["Sin definir","Muy liviana","Liviana","Media","Alta","Muy alta"];
 var db=null,canWrite=true,isTec=false,TCATS=[],MODE="staff",dual=false,athStarted=false,S={config:null,cats:{}},sel={c:null,w:null},got={config:false,cats:false};
 var timers={},busy={},again={},hadErr=false,edMsg="";
 var pendingImport=null,impMsg="",mailMsg="",me="";
-var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","planificacion","gimnasio","mensajes","ajustes"];
+var P={},selP=null,openCat=null,VIEWS=["inicio","horarios","planteles","wellness","asistencia","tarea","planificacion","gimnasio","mensajes","ajustes"];
 var $=function(s){return document.querySelector(s);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function clone(o){return JSON.parse(JSON.stringify(o));}
@@ -1993,7 +2009,7 @@ function renderAll(force){
   if(!S.config)return;
   if(MODE==="ath")return;
   $("#notice").hidden=true;$("#app").hidden=false;
-  $("#nav-ajustes").hidden=!canWrite;showView();
+  $("#nav-ajustes").hidden=!canWrite;$("#nav-tarea").hidden=!canWrite;showView();
   var a=document.activeElement;
   renderHeader();renderPhases();renderGrid();
   if(force||!(a&&a.closest&&a.closest("#sec-home")))renderHome();
@@ -2336,7 +2352,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("#menu-p
 function showView(v,force){
   if(isTec){v="planificacion";}
   if(!v)v=(location.hash||"").slice(1);
-  if(VIEWS.indexOf(v)<0||(v==="ajustes"&&!canWrite))v="inicio";
+  if(VIEWS.indexOf(v)<0||((v==="ajustes"||v==="tarea")&&!canWrite))v="inicio";
   VIEWS.forEach(function(x){$("#view-"+x).hidden=x!==v;});
   if(v==="inicio"){$("#nav-inicio").setAttribute("aria-current","page");$("#nav-menu").removeAttribute("data-on");}
   else{$("#nav-menu").setAttribute("data-on","1");$("#nav-inicio").removeAttribute("aria-current");}
@@ -2347,6 +2363,7 @@ function showView(v,force){
   document.body.dataset.view=v;
   if(v==="wellness")loadWellness(!!force);
   if(v==="asistencia")loadAsist(!!force);
+  if(v==="tarea")loadTarea(!!force);
   if(v==="gimnasio")loadGym(!!force);
   if(v==="mensajes")renderChatStaff();
 }
@@ -2849,8 +2866,134 @@ $("#sec-asist").addEventListener("click",function(e){
   if(b.dataset.as){var f=document.querySelector('#sec-asist button[data-as="'+b.dataset.as+'"][data-id="'+b.dataset.id+'"]');if(f)f.focus({preventScroll:true});}
 });
 
+/* cuerpo técnico: tareas para las que faltaron (cada jugadora la ve en su inicio y la marca como hecha con RPE) */
+var TA={cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
+var TAST={a:"Ausente",j:"Avisó",p:"Presente"};
+function taIds(){return Object.keys(P).filter(function(id){return P[id].cat===TA.cat;})
+    .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
+function taSelIds(){return Object.keys(TA.sel).filter(function(id){return TA.sel[id]&&P[id]&&P[id].email;});}
+function loadTarea(force){
+  if(!S.config||!db||!canWrite)return;
+  var cats=S.config.cats||[];
+  if(!cats.some(function(c){return c.id===TA.cat;}))TA.cat=cats.length?cats[0].id:null;
+  if(!TA.date)TA.date=isoToday();
+  var key=TA.cat+"|"+TA.date;
+  if(TA.list==null||force)taLoadList();
+  if(!force&&key===TA.key&&TA.pres){renderTarea();return;}
+  TA.key=key;TA.pres=null;renderTarea();
+  if(!TA.cat)return;
+  db.doc("asist/"+TA.cat+"_"+TA.date).get().then(function(sn){
+    if(TA.key!==key)return;TA.pres=sn.exists?(sn.data().pres||{}):{};
+    if(!TA.auto[key]){TA.auto[key]=true;taIds().forEach(function(id){var v=TA.pres[id];if((v==="a"||v==="j")&&P[id].email)TA.sel[id]=true;});}
+    renderTarea();
+  },function(){if(TA.key!==key)return;TA.pres={};renderTarea();});
+}
+function taLoadList(){
+  db.collection("tareas").orderBy("creada","desc").limit(12).get().then(function(sn){
+    TA.list=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;});renderTarea();
+    TA.list.forEach(function(t){(t.jug||[]).forEach(function(j){
+      var k=t.id+"|"+j.email;if(TA.est[k]!==undefined)return;TA.est[k]=null;
+      db.doc("atletas/"+j.email+"/tareas/"+t.id).get().then(function(r){TA.est[k]=r.exists?r.data():{borrada:true};taPaintList();},function(){});
+    });});
+  },function(){TA.list=[];renderTarea();});
+}
+function taListHtml(){
+  if(TA.list==null)return '<p class="muted">Cargando…</p>';
+  if(!TA.list.length)return '<p class="muted">Todavía no mandaste tareas.</p>';
+  var h='';
+  TA.list.forEach(function(t){
+    var js=t.jug||[],hechas=js.filter(function(j){var e=TA.est[t.id+"|"+j.email];return e&&e.hecha;}).length;
+    h+='<details class="tacard"><summary><b>'+esc(t.titulo||"Tarea")+'</b><span class="small muted">'+esc(cap(largo(dLoc(t.fecha))))+' · '+hechas+' de '+js.length+' la hicieron</span></summary>'+
+       '<div class="tabody"><p class="tatxt">'+esc(t.texto||"")+'</p><div class="alist">';
+    js.forEach(function(j){
+      var e=TA.est[t.id+"|"+j.email];
+      var st=e==null?'…':(e.borrada?'Sin la tarea':(e.hecha?'✓ La hizo'+(e.rpe!=null?' · RPE '+esc(e.rpe):'')+(e.min?' × '+esc(e.min)+' min':'')+(e.hechaEl?' · '+esc(diaCortoTa(e.hechaEl)):''):'Pendiente'));
+      h+='<div class="arow"><span class="nm">'+esc(j.nombre||j.email)+(j.nota?'<span class="small muted" style="display:block;font-weight:400">'+esc(j.nota)+'</span>':'')+(e&&e.comentario?'<span class="small" style="display:block;font-weight:400">💬 '+esc(e.comentario)+'</span>':'')+'</span><span class="st'+(e&&e.hecha?' taok':'')+'">'+st+'</span><span></span></div>';
+    });
+    h+='</div><div><button type="button" class="b" data-tadel="'+esc(t.id)+'">Borrar esta tarea</button></div></div></details>';
+  });
+  return h;
+}
+function cap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
+function diaCortoTa(iso){var d=dLoc(iso);return d.getDate()+"/"+(d.getMonth()+1);}
+function taPaintList(){var l=$("#ta-list");if(!l)return;var open=[].map.call(l.querySelectorAll("details"),function(d){return d.open;});l.innerHTML=taListHtml();[].forEach.call(l.querySelectorAll("details"),function(d,i){if(open[i])d.open=true;});}
+function renderTarea(){
+  var el=$("#sec-tarea"),cats=S.config.cats||[];
+  var h='<div><h2>Tarea</h2><p class="muted">Mandale un trabajo a las jugadoras que faltaron. Cada una lo ve en su inicio, lo marca como hecho y carga el RPE.</p></div>';
+  if(!cats.length){el.innerHTML=h+'<p class="muted">Primero agregá una categoría en Ajustes.</p>';return;}
+  h+='<div class="editor"><div class="wctl"><label class="f"><span>Categoría</span><select id="ta-cat">'+
+     cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===TA.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
+     '<label class="f"><span>Entrenamiento que faltaron</span><input type="date" id="ta-date" value="'+esc(TA.date||"")+'"></label></div>';
+  var ids=taIds();
+  if(!TA.pres)h+='<p class="muted">Cargando…</p>';
+  else if(!ids.length)h+='<p class="muted">Esta categoría todavía no tiene jugadoras cargadas.</p>';
+  else{
+    h+='<p class="small muted">Ya quedan marcadas las que figuran ausentes o que avisaron en la Asistencia de ese día. Podés sumar o sacar jugadoras, también de otras categorías. Al lado de cada una podés escribirle algo solo para ella, por ejemplo su ritmo.</p><div class="alist">';
+    ids.forEach(function(id){
+      var p=P[id],on=!!TA.sel[id],st=TA.pres[id];
+      h+='<div class="arow tarow"><label class="nm tachk"><input type="checkbox" data-tasel="'+esc(id)+'"'+(on?' checked':'')+(p.email?'':' disabled')+'> '+esc(p.name||"Sin nombre")+'</label>'+
+         '<span class="st'+(st==="a"||st==="j"?' low':'')+'">'+(p.email?(st?TAST[st]:''):'Sin cuenta en la app')+'</span>'+
+         (on?'<input type="text" class="tanota" data-tanota="'+esc(id)+'" value="'+esc(TA.notas[id]||"")+'" placeholder="Solo para ella (opcional)" maxlength="200">':'<span></span>')+'</div>';
+    });
+    h+='</div>';
+  }
+  var otras=taSelIds().filter(function(id){return P[id].cat!==TA.cat;});
+  if(otras.length)h+='<p class="small">También van: '+otras.map(function(id){return esc(P[id].name||"");}).join(", ")+'.</p>';
+  var n=taSelIds().length;
+  h+='<label class="f"><span>Título</span><input type="text" id="ta-tit" value="'+esc(TA.tit)+'" placeholder="Por ejemplo: Pasadas de 500 m" maxlength="80"></label>'+
+     '<label class="f"><span>Trabajo</span><textarea id="ta-txt" rows="7" maxlength="3000" placeholder="Escribí el trabajo: entrada en calor, series, pausas y vuelta a la calma.">'+esc(TA.txt)+'</textarea></label>'+
+     '<label class="tachk"><input type="checkbox" id="ta-aviso"'+(TA.aviso?' checked':'')+'> Avisarles también por Mensajes</label>'+
+     '<span class="small low" id="ta-msg" role="alert">'+esc(TA.msg)+'</span>'+(TA.ok?'<span class="small" style="color:#1E9E5A;font-weight:700">'+esc(TA.ok)+'</span>':'')+
+     '<div><button type="button" class="b pri" id="ta-send"'+(TA.busy?' disabled':'')+'>'+(TA.busy?'Enviando…':'Enviar tarea'+(n?' a '+n+(n===1?' jugadora':' jugadoras'):''))+'</button></div></div>';
+  h+='<div><h2>Tareas enviadas</h2></div><div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+taListHtml()+'</div>';
+  el.innerHTML=h;
+}
+function sendTarea(){
+  var ids=taSelIds(),tit=String(TA.tit||"").trim()||"Tarea",txt=String(TA.txt||"").trim();
+  TA.ok="";
+  if(!ids.length){TA.msg="Elegí al menos una jugadora.";renderTarea();return;}
+  if(!txt){TA.msg="Escribí el trabajo.";renderTarea();return;}
+  TA.msg="";TA.busy=true;renderTarea();
+  var ref=db.collection("tareas").doc(),id=ref.id,now=Date.now(),b=db.batch();
+  var jug=ids.map(function(pid){return {id:pid,email:P[pid].email,nombre:P[pid].name||"",cat:P[pid].cat||"",nota:String(TA.notas[pid]||"").trim()};});
+  b.set(ref,{fecha:TA.date,cat:TA.cat,titulo:tit,texto:txt,creada:now,jug:jug});
+  jug.forEach(function(j){b.set(db.doc("atletas/"+j.email+"/tareas/"+id),{fecha:TA.date,titulo:tit,texto:txt,nota:j.nota,creada:now,hecha:false});});
+  b.commit().then(function(){
+    var av=TA.aviso?Promise.all(jug.map(function(j){return chEnviar(j.email,"pf","Te dejé una tarea en la app: "+tit+". Mirala en tu inicio y marcala cuando la hagas.").catch(function(){});})):Promise.resolve();
+    return av.then(function(){
+      TA.busy=false;TA.ok="Tarea enviada a "+jug.length+(jug.length===1?" jugadora.":" jugadoras.");
+      TA.sel={};TA.notas={};TA.tit="";TA.txt="";
+      jug.forEach(function(j){TA.est[id+"|"+j.email]={hecha:false};});
+      TA.list=[{id:id,fecha:TA.date,cat:TA.cat,titulo:tit,texto:txt,creada:now,jug:jug}].concat(TA.list||[]);
+      renderTarea();
+    });
+  },function(){TA.busy=false;TA.msg="No se pudo enviar. Revisá tu conexión y probá de nuevo.";renderTarea();});
+}
+function delTarea(id){
+  var t=(TA.list||[]).filter(function(x){return x.id===id;})[0];if(!t)return;
+  if(!confirm("¿Borrar la tarea «"+(t.titulo||"Tarea")+"»? Las jugadoras dejan de verla."))return;
+  var b=db.batch();b.delete(db.doc("tareas/"+id));(t.jug||[]).forEach(function(j){b.delete(db.doc("atletas/"+j.email+"/tareas/"+id));});
+  b.commit().then(function(){TA.list=TA.list.filter(function(x){return x.id!==id;});renderTarea();},function(){alert("No se pudo borrar. Revisá tu conexión.");});
+}
+$("#sec-tarea").addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="ta-cat"){TA.cat=t.value;loadTarea();}
+  else if(t.id==="ta-date"&&t.value){TA.date=t.value;loadTarea();}
+  else if(t.dataset.tasel){if(t.checked)TA.sel[t.dataset.tasel]=true;else delete TA.sel[t.dataset.tasel];TA.ok="";var y=window.scrollY;renderTarea();window.scrollTo(0,y);
+    var f=document.querySelector(t.checked?'#sec-tarea [data-tanota="'+t.dataset.tasel+'"]':'#sec-tarea [data-tasel="'+t.dataset.tasel+'"]');if(f)f.focus({preventScroll:true});}
+  else if(t.id==="ta-aviso")TA.aviso=t.checked;
+});
+$("#sec-tarea").addEventListener("input",function(e){
+  var t=e.target;
+  if(t.id==="ta-tit")TA.tit=t.value;else if(t.id==="ta-txt")TA.txt=t.value;else if(t.dataset.tanota)TA.notas[t.dataset.tanota]=t.value;
+});
+$("#sec-tarea").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!canWrite)return;
+  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);
+});
+
 /* deportista: pantalla principal */
-var A={info:null,fecha:"",ans:{},done:false,edit:false,rpe:{},rt:"gimnasio",rv:null,rm:"",rmsg:"",pub:null,hw:null,hr:null,gym:null,gsel:null,gv:null,gm:"",gmsg:""};
+var A={info:null,fecha:"",ans:{},done:false,edit:false,rpe:{},rt:"gimnasio",rv:null,rm:"",rmsg:"",pub:null,hw:null,hr:null,gym:null,gsel:null,gv:null,gm:"",gmsg:"",ta:null,taf:{}};
 var RT=[["gimnasio","Gimnasio"],["hockey","Hockey"]];
 function rpeEmo(v){return "";}
 var RL=["Reposo","Muy muy fácil","Fácil","Moderado","Algo duro","Duro","Duro","Muy duro","Muy duro","Casi máximo","Máximo"];
@@ -2990,7 +3133,7 @@ function loadAth(){
       if(d.exists){A.ans=clone(d.data());A.done=true;}
       return Promise.all(RT.map(function(t){
         return db.doc("atletas/"+me+"/rpe/"+A.fecha+"_"+t[0]).get().then(function(r){A.rpe[t[0]]=r.exists?r.data():null;},function(){A.rpe[t[0]]=null;});
-      })).then(function(){selRpe(A.rt);renderAth();loadAthExtra();loadAthGym();athChatStart();});
+      })).then(function(){selRpe(A.rt);renderAth();loadAthExtra();loadAthGym();athChatStart();loadAthTareas();});
     });
   }).catch(function(){
     athMsg('<h3>No se pudo abrir tu wellness</h3><p class="muted">Revisá tu conexión y volvé a abrir la app. Si sigue igual, avisale a tu preparador físico.</p>');
@@ -3030,7 +3173,7 @@ function renderAth(){
   var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests"&&A.tab!=="chat")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button><button type="button" role="tab" data-atab="chat" aria-selected="'+(A.tab==="chat")+'">💬 Profe <span class="chb"'+(nCh?'':' hidden')+'>'+nCh+'</span></button></div>';
   if(A.tab==="chat"){el.innerHTML=tabs+athChatHtml();chScroll();if(nCh)db.doc("chats/"+me).set({sinAt:0},{merge:true}).catch(function(){});return;}
   if(A.tab==="tests"){el.innerHTML=tabs+'<div id="ath-tests" style="display:flex;flex-direction:column;gap:14px">'+misTests()+'</div>';return;}
-  el.innerHTML=tabs+pushCard()+h+'</div>'+gAthHtml()+rpeHtml()+'<div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
+  el.innerHTML=tabs+pushCard()+'<div id="ath-tareas" style="display:flex;flex-direction:column;gap:12px">'+athTareasHtml()+'</div>'+h+'</div>'+gAthHtml()+rpeHtml()+'<div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
 }
 /* ---------- Recordatorio por notificación (jugadora) ---------- */
 function pushIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}
@@ -3252,6 +3395,54 @@ $("#ath").addEventListener("input",function(e){
   if(e.target.id==="ath-horas")A.ans.horas=e.target.value;
   else if(e.target.id==="ath-nota")A.ans.nota=e.target.value;
   else if(e.target.id==="rpe-min")A.rm=e.target.value;
+});
+
+/* deportista: tareas que le dejó el preparador físico */
+function loadAthTareas(){
+  db.collection("atletas/"+me+"/tareas").where("fecha",">=",dPlus(A.fecha,-21)).get().then(function(sn){
+    A.ta=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){return (b.creada||0)-(a.creada||0);});
+    var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();
+  },function(){A.ta=[];});
+}
+function athTareasHtml(){
+  var ls=(A.ta||[]).filter(function(t){return !t.hecha||t.hechaEl===A.fecha;});
+  if(!ls.length)return "";
+  var h='<div><h2>Tarea</h2><p class="muted">Trabajo para hacer por tu cuenta. Cuando lo termines, marcalo y cargá qué tan duro lo sentiste.</p></div>';
+  ls.forEach(function(t){
+    var f=A.taf[t.id]||{};
+    h+='<div class="editor athbox tath"><h3>'+esc(t.titulo||"Tarea")+'</h3><p class="small muted">Del entrenamiento del '+esc(largo(dLoc(t.fecha)))+'</p>'+
+       '<p class="tatxt">'+esc(t.texto||"")+'</p>'+(t.nota?'<p class="tanotaath"><b>Para vos:</b> '+esc(t.nota)+'</p>':'');
+    if(t.hecha){h+='<div class="rlock"><b>✓ ¡La hiciste!</b><span>RPE '+esc(t.rpe)+(t.min?' × '+esc(t.min)+' min':'')+'</span></div></div>';return;}
+    h+='<p class="small muted">¿Qué tan duro lo sentiste? 0 es reposo y 10 el esfuerzo máximo.</p><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
+    for(var i=0;i<=10;i++)h+='<button type="button" class="r'+i+'" data-tarpe="'+i+'" data-taid="'+esc(t.id)+'" aria-pressed="'+(f.rpe===i)+'">'+i+'</button>';
+    h+='</div><div class="rlab">'+(f.rpe==null?'':f.rpe+': '+RL[f.rpe])+'</div>'+
+       '<label class="f" style="max-width:220px"><span>Duración en minutos</span><input type="text" inputmode="numeric" data-tamin="'+esc(t.id)+'" value="'+esc(f.min||"")+'" placeholder="Por ejemplo 30"></label>'+
+       '<label class="f"><span>Comentario (opcional)</span><textarea data-tacom="'+esc(t.id)+'" maxlength="500">'+esc(f.com||"")+'</textarea></label>'+
+       '<span class="small low" role="alert">'+esc(f.err||"")+'</span>'+
+       '<div><button type="button" class="b pri" data-tadone="'+esc(t.id)+'" style="padding:12px 28px;font-size:1rem">Ya la hice</button></div></div>';
+  });
+  return h;
+}
+function athTareaDone(id){
+  var t=(A.ta||[]).filter(function(x){return x.id===id;})[0],f=A.taf[id]=A.taf[id]||{};if(!t||t.hecha)return;
+  var m=parseInt(String(f.min||"").replace(/\D/g,""),10);
+  if(f.rpe==null){f.err="Elegí un número del 0 al 10.";}
+  else if(isNaN(m)||m<1||m>600){f.err="Poné cuántos minutos te llevó.";}
+  else f.err="";
+  if(f.err){$("#ath-tareas").innerHTML=athTareasHtml();return;}
+  var up={hecha:true,rpe:f.rpe,min:m,carga:f.rpe*m,comentario:String(f.com||"").trim(),hechaEl:A.fecha};
+  db.doc("atletas/"+me+"/tareas/"+id).update(up).then(function(){
+    Object.keys(up).forEach(function(k){t[k]=up[k];});delete A.taf[id];$("#ath-tareas").innerHTML=athTareasHtml();
+  },function(){f.err="No se pudo enviar. Revisá tu conexión y probá de nuevo.";$("#ath-tareas").innerHTML=athTareasHtml();});
+}
+$("#ath").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.tarpe!=null){var f=A.taf[b.dataset.taid]=A.taf[b.dataset.taid]||{};f.rpe=+b.dataset.tarpe;f.err="";$("#ath-tareas").innerHTML=athTareasHtml();}
+  else if(b.dataset.tadone)athTareaDone(b.dataset.tadone);
+});
+$("#ath").addEventListener("input",function(e){
+  var t=e.target,id=t.dataset.tamin||t.dataset.tacom;if(!id)return;
+  var f=A.taf[id]=A.taf[id]||{};if(t.dataset.tamin)f.min=t.value;else f.com=t.value;
 });
 
 /* ---------- gimnasio: biblioteca, rutinas por bloques, asignación y seguimiento ---------- */
@@ -3913,7 +4104,7 @@ function start(){
     db.doc("plan/config").get().then(function(){
       return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();if(TCATS.indexOf("s19")>=0&&TCATS.indexOf("sup")<0)TCATS.push("sup");document.body.classList.add("tec");visita("profe");}},function(){}).then(function(){
         if(!isTec)return;
-        var na=$("#nav-ajustes");if(na)na.hidden=true;
+        var na=$("#nav-ajustes");if(na)na.hidden=true;var nt=$("#nav-tarea");if(nt)nt.hidden=true;
         return db.doc("atletas/"+me).get().then(function(a){if(a.exists)dual=true;},function(){});
       }).then(function(){
         start();
