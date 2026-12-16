@@ -2867,7 +2867,7 @@ $("#sec-asist").addEventListener("click",function(e){
 });
 
 /* cuerpo técnico: tareas para las que faltaron (cada jugadora la ve en su inicio y la marca como hecha con RPE) */
-var TA={add:{},addBusy:false,cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
+var TA={open:{},add:{},addBusy:false,cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
 var TAST={a:"Ausente",j:"Avisó",p:"Presente"};
 function taIds(){return Object.keys(P).filter(function(id){return P[id].cat===TA.cat;})
     .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
@@ -2879,7 +2879,8 @@ function loadTarea(force){
   if(!TA.date)TA.date=isoToday();
   var key=TA.cat+"|"+TA.date;
   if(TA.list==null||force)taLoadList();
-  if(!force&&key===TA.key&&TA.pres){renderTarea();return;}
+  /* si llegan datos nuevos mientras estás usando la pantalla, no se redibuja (antes se cerraba la tarea abierta) */
+  if(!force&&key===TA.key&&TA.pres){if(!$("#sec-tarea").contains(document.activeElement))renderTarea();return;}
   TA.key=key;TA.pres=null;renderTarea();
   if(!TA.cat)return;
   db.doc("asist/"+TA.cat+"_"+TA.date).get().then(function(sn){
@@ -2903,7 +2904,7 @@ function taListHtml(){
   var h='';
   TA.list.forEach(function(t){
     var js=t.jug||[],hechas=js.filter(function(j){var e=TA.est[t.id+"|"+j.email];return e&&e.hecha;}).length;
-    h+='<details class="tacard"><summary><b>'+esc(t.titulo||"Tarea")+'</b><span class="small muted">'+esc(cap(largo(dLoc(t.fecha))))+' · '+hechas+' de '+js.length+' la hicieron</span></summary>'+
+    h+='<details class="tacard" data-tid="'+esc(t.id)+'"'+(TA.open[t.id]?' open':'')+'><summary><b>'+esc(t.titulo||"Tarea")+'</b><span class="small muted">'+esc(cap(largo(dLoc(t.fecha))))+' · '+hechas+' de '+js.length+' la hicieron</span></summary>'+
        '<div class="tabody"><p class="tatxt">'+esc(t.texto||"")+'</p><div class="alist">';
     js.forEach(function(j){
       var e=TA.est[t.id+"|"+j.email];
@@ -2922,7 +2923,7 @@ function taListHtml(){
 }
 function cap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function diaCortoTa(iso){var d=dLoc(iso);return d.getDate()+"/"+(d.getMonth()+1);}
-function taPaintList(){var l=$("#ta-list");if(!l)return;var open=[].map.call(l.querySelectorAll("details"),function(d){return d.open;});l.innerHTML=taListHtml();[].forEach.call(l.querySelectorAll("details"),function(d,i){if(open[i])d.open=true;});}
+function taPaintList(){var l=$("#ta-list");if(!l||l.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;l.innerHTML=taListHtml();}
 function renderTarea(){
   var el=$("#sec-tarea"),cats=S.config.cats||[];
   var h='<div><h2>Tarea</h2><p class="muted">Mandale un trabajo a las jugadoras que faltaron. Cada una lo ve en su inicio, lo marca como hecho y carga el RPE.</p></div>';
@@ -3003,6 +3004,7 @@ $("#sec-tarea").addEventListener("change",function(e){
   else if(t.id==="ta-aviso")TA.aviso=t.checked;
   else if(t.dataset.taaddsel)TA.add[t.dataset.taaddsel]=t.value;
 });
+$("#sec-tarea").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.tid)TA.open[d.dataset.tid]=d.open;},true);
 $("#sec-tarea").addEventListener("input",function(e){
   var t=e.target;
   if(t.id==="ta-tit")TA.tit=t.value;else if(t.id==="ta-txt")TA.txt=t.value;else if(t.dataset.tanota)TA.notas[t.dataset.tanota]=t.value;
