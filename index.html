@@ -2867,7 +2867,7 @@ $("#sec-asist").addEventListener("click",function(e){
 });
 
 /* cuerpo técnico: tareas para las que faltaron (cada jugadora la ve en su inicio y la marca como hecha con RPE) */
-var TA={cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
+var TA={add:{},addBusy:false,cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
 var TAST={a:"Ausente",j:"Avisó",p:"Presente"};
 function taIds(){return Object.keys(P).filter(function(id){return P[id].cat===TA.cat;})
     .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
@@ -2910,7 +2910,13 @@ function taListHtml(){
       var st=e==null?'…':(e.borrada?'Sin la tarea':(e.hecha?'✓ La hizo'+(e.rpe!=null?' · RPE '+esc(e.rpe):'')+(e.min?' × '+esc(e.min)+' min':'')+(e.hechaEl?' · '+esc(diaCortoTa(e.hechaEl)):''):'Pendiente'));
       h+='<div class="arow"><span class="nm">'+esc(j.nombre||j.email)+(j.nota?'<span class="small muted" style="display:block;font-weight:400">'+esc(j.nota)+'</span>':'')+(e&&e.comentario?'<span class="small" style="display:block;font-weight:400">💬 '+esc(e.comentario)+'</span>':'')+'</span><span class="st'+(e&&e.hecha?' taok':'')+'">'+st+'</span><span></span></div>';
     });
-    h+='</div><div><button type="button" class="b" data-tadel="'+esc(t.id)+'">Borrar esta tarea</button></div></div></details>';
+    var ya={};js.forEach(function(j){ya[j.email]=1;});
+    var opts=Object.keys(P).filter(function(id){return P[id].email&&!ya[P[id].email];}).sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});
+    h+='</div>';
+    if(opts.length)h+='<div class="wctl"><label class="f"><span>Mandársela también a</span><select data-taaddsel="'+esc(t.id)+'"><option value="">Elegí una jugadora</option>'+
+       opts.map(function(id){return '<option value="'+esc(id)+'"'+(TA.add[t.id]===id?' selected':'')+'>'+esc(P[id].name||"")+'</option>';}).join("")+'</select></label>'+
+       '<div style="align-self:end"><button type="button" class="b pri" data-taadd="'+esc(t.id)+'"'+(TA.addBusy?' disabled':'')+'>Mandar</button></div></div>';
+    h+='<div><button type="button" class="b" data-tadel="'+esc(t.id)+'">Borrar esta tarea</button></div></div></details>';
   });
   return h;
 }
@@ -2969,6 +2975,19 @@ function sendTarea(){
     });
   },function(){TA.busy=false;TA.msg="No se pudo enviar. Revisá tu conexión y probá de nuevo.";renderTarea();});
 }
+/* sumar una jugadora más a una tarea ya enviada (misma tarea, mismo texto) */
+function addTarea(tid){
+  var t=(TA.list||[]).filter(function(x){return x.id===tid;})[0],pid=TA.add[tid],p=pid&&P[pid];
+  if(!t||!p||!p.email){alert("Elegí una jugadora.");return;}
+  var j={id:pid,email:p.email,nombre:p.name||"",cat:p.cat||"",nota:""},now=Date.now(),b=db.batch();
+  b.update(db.doc("tareas/"+tid),{jug:firebase.firestore.FieldValue.arrayUnion(j)});
+  b.set(db.doc("atletas/"+j.email+"/tareas/"+tid),{fecha:t.fecha,titulo:t.titulo||"Tarea",texto:t.texto||"",nota:"",creada:now,hecha:false});
+  TA.addBusy=true;taPaintList();
+  b.commit().then(function(){
+    t.jug=(t.jug||[]).concat([j]);TA.est[tid+"|"+j.email]={hecha:false};delete TA.add[tid];
+    return (TA.aviso?chEnviar(j.email,"pf","Te dejé una tarea en la app: "+(t.titulo||"Tarea")+". Mirala en tu inicio y marcala cuando la hagas.").catch(function(){}):Promise.resolve());
+  }).then(function(){TA.addBusy=false;taPaintList();},function(){TA.addBusy=false;taPaintList();alert("No se pudo mandar. Revisá tu conexión y probá de nuevo.");});
+}
 function delTarea(id){
   var t=(TA.list||[]).filter(function(x){return x.id===id;})[0];if(!t)return;
   if(!confirm("¿Borrar la tarea «"+(t.titulo||"Tarea")+"»? Las jugadoras dejan de verla."))return;
@@ -2982,6 +3001,7 @@ $("#sec-tarea").addEventListener("change",function(e){
   else if(t.dataset.tasel){if(t.checked)TA.sel[t.dataset.tasel]=true;else delete TA.sel[t.dataset.tasel];TA.ok="";var y=window.scrollY;renderTarea();window.scrollTo(0,y);
     var f=document.querySelector(t.checked?'#sec-tarea [data-tanota="'+t.dataset.tasel+'"]':'#sec-tarea [data-tasel="'+t.dataset.tasel+'"]');if(f)f.focus({preventScroll:true});}
   else if(t.id==="ta-aviso")TA.aviso=t.checked;
+  else if(t.dataset.taaddsel)TA.add[t.dataset.taaddsel]=t.value;
 });
 $("#sec-tarea").addEventListener("input",function(e){
   var t=e.target;
@@ -2989,7 +3009,7 @@ $("#sec-tarea").addEventListener("input",function(e){
 });
 $("#sec-tarea").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite)return;
-  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);
+  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.taadd)addTarea(b.dataset.taadd);
 });
 
 /* deportista: pantalla principal */
