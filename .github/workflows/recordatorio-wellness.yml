@@ -2,7 +2,8 @@ name: Recordatorio de wellness
 
 on:
   schedule:
-    # 11:00 UTC = 8:00 en Argentina. GitHub puede demorarlo unos minutos.
+    # Respaldo por si el cron externo no corre: 11:00 UTC = 8:00 en Argentina.
+    # GitHub suele demorarlo horas; el script igual solo envía entre las 8 y las 13 y una vez por día.
     - cron: "0 11 * * *"
   workflow_dispatch: {}
 

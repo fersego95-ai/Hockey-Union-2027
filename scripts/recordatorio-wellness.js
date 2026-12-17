@@ -1,5 +1,7 @@
 // Manda el recordatorio de wellness a las jugadoras que activaron el aviso
-// y que todavía no lo completaron hoy. Lo corre GitHub Actions todas las mañanas.
+// y que todavía no lo completaron hoy.
+// Se ejecuta seguido (lo llama también el workflow de avisos de mensajes, que dispara el cron externo
+// cada pocos minutos), así que solo envía entre las 8:00 y las 12:59 de Argentina y una sola vez por día.
 const admin = require("firebase-admin");
 
 const URL_APP = "https://fersego95-ai.github.io/Hockey-Union-2027/";
@@ -18,8 +20,20 @@ async function main() {
     return;
   }
 
-  // Fecha de hoy en Argentina (UTC-3), igual que la usa la app para el wellness
-  const hoy = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  // Fecha y hora de hoy en Argentina (UTC-3), igual que la usa la app para el wellness
+  const ar = new Date(Date.now() - 3 * 3600 * 1000);
+  const hoy = ar.toISOString().slice(0, 10), hora = ar.getUTCHours();
+  if (hora < 8 || hora > 12) { console.log(`Son las ${hora} h en Argentina: el recordatorio sale entre las 8 y las 13.`); return; }
+
+  // Una sola vez por día, aunque lo llamen varios workflows a la vez
+  const marca = db.doc("servidor/recordatorio");
+  const toca = await db.runTransaction(async (t) => {
+    const m = await t.get(marca);
+    if (m.exists && m.data().dia === hoy) return false;
+    t.set(marca, { dia: hoy, at: new Date().toISOString() }, { merge: true });
+    return true;
+  });
+  if (!toca) { console.log(`El recordatorio de hoy (${hoy}) ya salió.`); return; }
   const subs = await db.collection("push").get();
   let enviadas = 0, yaHechas = 0, sinToken = 0;
 

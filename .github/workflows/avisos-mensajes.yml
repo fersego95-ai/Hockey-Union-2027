@@ -22,3 +22,8 @@ jobs:
       - run: node scripts/avisos-mensajes.js
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      # El recordatorio de wellness también va acá: el horario propio de GitHub lo demoraba horas.
+      # El script solo envía entre las 8 y las 13 (Argentina) y una vez por día.
+      - run: node scripts/recordatorio-wellness.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
