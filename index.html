@@ -1152,9 +1152,10 @@ function pzCanchas(k,dis){
       PZEQ.forEach(function(c,j){h+='<button type="button" class="pzcol" data-eq="'+c[0]+'" aria-pressed="'+(j===0)+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'"></button>';});
       h+='</span><span class="small muted">Tamaño (jugadoras, conos, tapitas, bochas):</span><span class="pzcols" role="group" aria-label="Tamaño">';
       PZSZ.forEach(function(z,j){h+='<button type="button" class="pzb" data-sz="'+z[0]+'" aria-pressed="'+(j===0)+'">'+z[1]+'</button>';});
-      h+='</span></div><span class="small muted">Flecha curva: dibujala con el dedo y queda como curva prolija. Curvar flecha: tocá una flecha ya puesta y arrastrá para doblarla. Cambiar tamaño: elegí el tamaño y tocá la jugadora o el cono que querés cambiar. Mover: arrastrá cualquier cosa ya puesta. Quitar: tocá lo que querés sacar. Arco y arquito: tocá para ponerlo y, sin soltar, arrastrá hacia donde querés que mire. La tapita toma el color del trazo.</span>';
+      h+='</span></div><span class="small muted">Flecha curva: dibujala con el dedo y queda como curva prolija. Curvar flecha: tocá una flecha ya puesta y arrastrá para doblarla. Cambiar tamaño: elegí el tamaño y tocá la jugadora o el cono que querés cambiar. Jugada animada: armá el paso 1, tocá «+ Paso» (copia jugadoras, conos y bocha), mové la bocha y las jugadoras a donde quedan después del pase, y repetí; «Ver jugada» lo reproduce. Mover: arrastrá cualquier cosa ya puesta. Quitar: tocá lo que querés sacar. Arco y arquito: tocá para ponerlo y, sin soltar, arrastrá hacia donde querés que mire. La tapita toma el color del trazo.</span>';
     }
     h+='<canvas class="pzcv" width="'+PZW+'" height="'+PZH+'" role="img" aria-label="Cancha de hockey del ejercicio '+(i+1)+'"></canvas>';
+    h+='<div class="pztools pzanim" data-pzanim>'+pzAnimBar(c,0,dis,false)+'</div>';
     h+='<div class="pztxt"><label class="f"><span>Objetivo</span><textarea id="'+id+'-obj" data-pzf="obj" rows="2"'+dis+'>'+esc(c.obj||"")+'</textarea></label>'+
        '<label class="f"><span>Materiales</span><textarea id="'+id+'-mat" data-pzf="mat" rows="2" placeholder="Conos, bochas, petos, arcos…"'+dis+'>'+esc(c.mat||"")+'</textarea></label>'+
        '<label class="f"><span>Ejercicio</span><textarea id="'+id+'-ej" data-pzf="ej" rows="4" placeholder="Cómo se juega, reglas, tiempos, rotaciones…"'+dis+'>'+esc(c.ej||"")+'</textarea></label></div></div>';
@@ -1220,12 +1221,65 @@ function pzFit(q){var n=q.length;if(n<4)return null;var it={pts:[q[0],q[1],q[n-2
   for(var j=0;j<n;j+=2){var d=Math.abs((q[j]-q[0])*dy-(q[j+1]-q[1])*dx)/l;if(d>best){best=d;bi=j;}}
   pzBend(it,q[bi],q[bi+1]);return it;}
 function pzRender(cv,c,tmp){var g=cv.getContext("2d");pzField(g);(c.d||[]).forEach(function(it){pzDrawItem(g,it);});if(tmp)pzDrawItem(g,tmp);}
+function pzAnimBar(c,p,dis,playing){
+  var n=1+(Array.isArray(c.f)?c.f.length:0),h="";
+  if(n<2&&dis)return "";
+  h+='<span class="small muted">Jugada:</span><span class="pzcols" role="group" aria-label="Pasos de la jugada">';
+  for(var j=0;j<n;j++)h+='<button type="button" class="pzb" data-paso="'+j+'" aria-pressed="'+(j===p)+'"'+(playing?' disabled':'')+'>Paso '+(j+1)+'</button>';
+  h+='</span>';
+  if(!dis)h+='<button type="button" class="pzb" data-pzadd="1"'+(playing?' disabled':'')+'>+ Paso</button>'+(n>1?'<button type="button" class="pzb" data-pzdel="1"'+(playing?' disabled':'')+'>Quitar paso '+(p+1)+'</button>':'');
+  if(n>1)h+='<button type="button" class="pzb'+(playing?'':' pri')+'" data-pzplay="1">'+(playing?'■ Parar':'▶ Ver jugada')+'</button>';
+  return h;
+}
+function pzId(it){if(!it.id)it.id=Math.random().toString(36).slice(2,9);return it.id;}
+function pzFrame(cv,A,B,t){
+  var g=cv.getContext("2d"),e=t*t*(3-2*t),byId={};pzField(g);
+  A.forEach(function(it){if(it.id&&it.x!=null)byId[it.id]=it;});
+  var inB={};B.forEach(function(it){if(it.id)inB[it.id]=1;});
+  A.forEach(function(it){if(it.x==null){g.globalAlpha=1-e*.6;pzDrawItem(g,it);}else if(!it.id||!inB[it.id]){g.globalAlpha=1-e;pzDrawItem(g,it);}});
+  B.forEach(function(it){
+    if(it.x==null)return;var a=it.id&&byId[it.id];
+    if(a){var o=Object.assign({},it);o.x=a.x+(it.x-a.x)*e;o.y=a.y+(it.y-a.y)*e;if(a.ang!=null||it.ang!=null)o.ang=(a.ang||0)+((it.ang||0)-(a.ang||0))*e;g.globalAlpha=1;pzDrawItem(g,o);}
+    else{g.globalAlpha=e;pzDrawItem(g,it);}
+  });
+  g.globalAlpha=1;
+}
 function pzMount(box){
   var sid=box.dataset.pz,k=pzKey(sid),d=PZ[k];if(!d)return;
   [].forEach.call(box.querySelectorAll(".pzc"),function(card){
-    var i=+card.dataset.pzi,c=d.canchas[i],cv=card.querySelector("canvas");pzRender(cv,c);
-    if(!canWrite&&!isTec)return;
-    var st={tool:"p",col:"#FFFFFF",eq:PZEQ[0][0],sz:1,cur:null};
+    var i=+card.dataset.pzi,c0=d.canchas[i],cv=card.querySelector("canvas"),ed=canWrite||isTec;
+    var st={tool:"p",col:"#FFFFFF",eq:PZEQ[0][0],sz:1,cur:null,p:0,play:0};
+    var c={};Object.defineProperty(c,"d",{get:function(){return st.p?c0.f[st.p-1].d:c0.d;},set:function(v){if(st.p)c0.f[st.p-1].d=v;else c0.d=v;}});
+    var lists=function(){return [c0.d].concat((c0.f||[]).map(function(x){return x.d;}));};
+    var bar=card.querySelector("[data-pzanim]");
+    var redo=function(){if(bar)bar.innerHTML=pzAnimBar(c0,st.p,ed?"":" disabled",!!st.play);};
+    var stop=function(){st.play=0;redo();pzRender(cv,c);};
+    var play=function(){
+      var L=lists(),tok=Date.now();st.play=tok;redo();
+      var HOLD=700,MOVE=1200,seg=HOLD+MOVE,tot=HOLD+(L.length-1)*seg,t0=performance.now();
+      var step=function(now){
+        if(st.play!==tok)return;var el=now-t0;
+        if(el>=tot){st.p=L.length-1;stop();return;}
+        if(el<HOLD){pzRender(cv,{d:L[0]});}
+        else{var r=el-HOLD,j=Math.floor(r/seg),q=r-j*seg;if(q<MOVE)pzFrame(cv,L[j],L[j+1],q/MOVE);else pzRender(cv,{d:L[j+1]});}
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    if(bar)bar.addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b)return;e.stopPropagation();
+      if(b.dataset.pzplay){if(st.play)stop();else play();return;}
+      if(st.play)return;
+      if(b.dataset.paso!=null){st.p=+b.dataset.paso;redo();pzRender(cv,c);return;}
+      if(!ed)return;
+      if(b.dataset.pzadd){var cur=c.d;cur.forEach(function(it){if(it.x!=null)pzId(it);});
+        var nd=clone(cur.filter(function(it){return it.x!=null;}));if(!Array.isArray(c0.f))c0.f=[];c0.f.splice(st.p,0,{d:nd});st.p++;redo();pzRender(cv,c);pzSave(k,box);return;}
+      if(b.dataset.pzdel){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro? Quitar paso "+(st.p+1);return;}
+        if(!c0.f||!c0.f.length)return;if(st.p===0)c0.d=c0.f.shift().d;else{c0.f.splice(st.p-1,1);st.p--;}
+        if(!c0.f.length)delete c0.f;redo();pzRender(cv,c);pzSave(k,box);return;}
+    });
+    pzRender(cv,c);
+    if(!ed)return;
     card.addEventListener("click",function(e){
       var b=e.target.closest("button");if(!b)return;
       if(b.dataset.tool){st.tool=b.dataset.tool;cv.style.cursor=st.tool==="mv"||st.tool==="x"||st.tool==="s"||st.tool==="v"?"default":"";[].forEach.call(card.querySelectorAll("[data-tool]"),function(x){x.setAttribute("aria-pressed",String(x===b));});}
@@ -1235,10 +1289,10 @@ function pzMount(box){
       else if(b.dataset.pzundo){c.d.pop();pzRender(cv,c);pzSave(k,box);}
       else if(b.dataset.pzclear){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="¿Seguro? Borrar todo";return;}c.d=[];b.dataset.armed="";b.textContent="Borrar todo";pzRender(cv,c);pzSave(k,box);}
     });
-    card.addEventListener("input",function(e){var f=e.target.dataset.pzf;if(!f)return;c[f]=e.target.value;pzSave(k,box);});
+    card.addEventListener("input",function(e){var f=e.target.dataset.pzf;if(!f)return;c0[f]=e.target.value;pzSave(k,box);});
     var pos=function(e){var r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*PZW),Math.round((e.clientY-r.top)/r.height*PZH)];};
     cv.addEventListener("pointerdown",function(e){
-      e.preventDefault();var p=pos(e);
+      e.preventDefault();if(st.play)return;var p=pos(e);
       if(st.tool==="mv"){var hi=pzHit(c,p[0],p[1]);if(hi<0)return;st.drag={i:hi,x:p[0],y:p[1],moved:false};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";return;}
       if(st.tool==="s"){var hs=pzHit(c,p[0],p[1]),is=c.d[hs];if(hs<0||!/^[jrkfb]$/.test(is.t))return;if(st.sz===1)delete is.s;else is.s=st.sz;pzRender(cv,c);pzSave(k,box);return;}
       if(st.tool==="v"){var hv=-1;for(var iv=c.d.length-1;iv>=0;iv--){if(c.d[iv].t==="a"&&pzHit({d:[c.d[iv]]},p[0],p[1])===0){hv=iv;break;}}if(hv<0)return;st.bend=hv;cv.setPointerCapture(e.pointerId);return;}
