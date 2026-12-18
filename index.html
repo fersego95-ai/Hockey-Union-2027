@@ -3044,12 +3044,23 @@ $("#sec-asist").addEventListener("click",function(e){
 /* cuerpo técnico: tareas para las que faltaron (cada jugadora la ve en su inicio y la marca como hecha con RPE) */
 var TA={plan:null,open:{},copyNota:null,copyDe:"",cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
 var TAST={a:"Ausente",j:"Avisó",p:"Presente"};
-function taIds(){return Object.keys(P).filter(function(id){return P[id].cat===TA.cat;})
+/* Tarea: Sub 14 y Sub 16 van juntas (lo físico es el mismo trabajo) */
+function taCats(){
+  var cs=S.config.cats||[],es=function(c,n){return new RegExp("^sub ?"+n+"$").test(taNorm(c.name));};
+  var a=cs.filter(function(c){return es(c,14)||es(c,16);}),out=[];
+  cs.forEach(function(c){
+    if(a.length<2||a.indexOf(c)<0)out.push({id:c.id,name:c.name,ids:[c.id]});
+    else if(c===a[0])out.push({id:c.id,name:a.map(function(x){return x.name;}).join(" y "),ids:a.map(function(x){return x.id;})});
+  });
+  return out;
+}
+function taGrp(){return taCats().filter(function(c){return c.id===TA.cat;})[0]||{ids:[TA.cat]};}
+function taIds(){var g=taGrp().ids;return Object.keys(P).filter(function(id){return g.indexOf(P[id].cat)>=0;})
     .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
 function taSelIds(){return Object.keys(TA.sel).filter(function(id){return TA.sel[id]&&P[id]&&P[id].email;});}
 function loadTarea(force){
   if(!S.config||!db||!canWrite)return;
-  var cats=S.config.cats||[];
+  var cats=taCats();
   if(!cats.some(function(c){return c.id===TA.cat;}))TA.cat=cats.length?cats[0].id:null;
   if(!TA.date)TA.date=isoToday();
   var key=TA.cat+"|"+TA.date;
@@ -3058,8 +3069,8 @@ function loadTarea(force){
   if(!force&&key===TA.key&&TA.pres){if(!$("#sec-tarea").contains(document.activeElement))renderTarea();return;}
   TA.key=key;TA.pres=null;renderTarea();
   if(!TA.cat)return;
-  db.doc("asist/"+TA.cat+"_"+TA.date).get().then(function(sn){
-    if(TA.key!==key)return;TA.pres=sn.exists?(sn.data().pres||{}):{};
+  Promise.all(taGrp().ids.map(function(cid){return db.doc("asist/"+cid+"_"+TA.date).get();})).then(function(sns){
+    if(TA.key!==key)return;TA.pres={};sns.forEach(function(sn){if(sn.exists){var pr=sn.data().pres||{};Object.keys(pr).forEach(function(k){TA.pres[k]=pr[k];});}});
     if(!TA.auto[key]){TA.auto[key]=true;taIds().forEach(function(id){var v=TA.pres[id];if((v==="a"||v==="j")&&P[id].email)TA.sel[id]=true;});}
     renderTarea();
   },function(){if(TA.key!==key)return;TA.pres={};renderTarea();});
@@ -3095,7 +3106,7 @@ function cap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function diaCortoTa(iso){var d=dLoc(iso);return d.getDate()+"/"+(d.getMonth()+1);}
 function taPaintList(){var l=$("#ta-list");if(!l||l.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;l.innerHTML=taListHtml();}
 function renderTarea(){
-  var el=$("#sec-tarea"),cats=S.config.cats||[];
+  var el=$("#sec-tarea"),cats=taCats();
   var h='<div><h2>Tarea</h2><p class="muted">Mandale un trabajo a las jugadoras que faltaron. Cada una lo ve en su inicio, lo marca como hecho y carga el RPE.</p></div>';
   if(!cats.length){el.innerHTML=h+'<p class="muted">Primero agregá una categoría en Ajustes.</p>';return;}
   h+='<div class="editor">'+(TA.copyDe!==""&&TA.copyNota!=null?'<div class="tacopia"><p class="small"><b>Copiaste la tarea de '+esc(TA.copyDe)+'.</b> Marcá a quién mandársela (podés cambiar de categoría). Al lado de cada una aparece '+(TA.copyNota?'el ritmo de '+esc(TA.copyDe)+' para que lo cambies':'un espacio para escribirle su ritmo')+'.</p><button type="button" class="b" data-tacopyx="1">Cancelar la copia</button></div>':'')+'<div class="wctl"><label class="f"><span>Categoría</span><select id="ta-cat">'+
@@ -3114,7 +3125,7 @@ function renderTarea(){
     });
     h+='</div>';
   }
-  var otras=taSelIds().filter(function(id){return P[id].cat!==TA.cat;});
+  var gIds=taGrp().ids,otras=taSelIds().filter(function(id){return gIds.indexOf(P[id].cat)<0;});
   if(otras.length)h+='<p class="small">También van: '+otras.map(function(id){return esc(P[id].name||"");}).join(", ")+'.</p>';
   var n=taSelIds().length;
   h+='<label class="f"><span>Título</span><input type="text" id="ta-tit" value="'+esc(TA.tit)+'" placeholder="Por ejemplo: Pasadas de 500 m" maxlength="80"></label>'+
