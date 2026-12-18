@@ -3133,12 +3133,13 @@ function sendTarea(){
   TA.msg="";TA.busy=true;renderTarea();
   var ref=db.collection("tareas").doc(),id=ref.id,now=Date.now(),b=db.batch();
   var jug=ids.map(function(pid){return {id:pid,email:P[pid].email,nombre:P[pid].name||"",cat:P[pid].cat||"",nota:String(TA.notas[pid]||"").trim()};});
-  b.set(ref,{fecha:TA.date,cat:TA.cat,titulo:tit,texto:txt,creada:now,jug:jug});
+  /* avisar:true le pide al servidor (GitHub Actions) que mande la notificación «Nueva tarea» al celular de cada una */
+  b.set(ref,{fecha:TA.date,cat:TA.cat,titulo:tit,texto:txt,creada:now,jug:jug,avisar:true});
   jug.forEach(function(j){b.set(db.doc("atletas/"+j.email+"/tareas/"+id),{fecha:TA.date,titulo:tit,texto:txt,nota:j.nota,creada:now,hecha:false});});
   b.commit().then(function(){
-    var av=TA.aviso?Promise.all(jug.map(function(j){return chEnviar(j.email,"pf","Te dejé una tarea en la app: "+tit+". Mirala en tu inicio y marcala cuando la hagas.").catch(function(){});})):Promise.resolve();
+    var av=TA.aviso?Promise.all(jug.map(function(j){return chEnviar(j.email,"pf","Te dejé una tarea en la app: "+tit+". Mirala en tu inicio y marcala cuando la hagas.",{pendAt:false}).catch(function(){});})):Promise.resolve();
     return av.then(function(){
-      TA.busy=false;TA.ok="Tarea enviada a "+jug.length+(jug.length===1?" jugadora.":" jugadoras.");
+      TA.busy=false;TA.ok="Tarea enviada a "+jug.length+(jug.length===1?" jugadora":" jugadoras")+". En unos minutos les llega la notificación al celular a las que tienen los avisos activados.";
       TA.sel={};TA.notas={};TA.tit="";TA.txt="";TA.copyNota=null;TA.copyDe="";
       jug.forEach(function(j){TA.est[id+"|"+j.email]={hecha:false};});
       TA.list=[{id:id,fecha:TA.date,cat:TA.cat,titulo:tit,texto:txt,creada:now,jug:jug}].concat(TA.list||[]);

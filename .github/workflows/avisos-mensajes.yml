@@ -19,6 +19,10 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      # Notificación «Nueva tarea» cuando el PF carga una tarea
+      - run: node scripts/avisos-tareas.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
       - run: node scripts/avisos-mensajes.js
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
