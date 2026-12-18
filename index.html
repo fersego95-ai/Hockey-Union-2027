@@ -3158,6 +3158,12 @@ function taPlanLeer(file){
     var d;try{d=JSON.parse(fr.result);}catch(e){TA.plan={err:"El archivo no se pudo leer. Tiene que ser el .json del plan."};renderTarea();return;}
     if(!d||d.tipo!=="plan-tareas-hockey-union"||!Array.isArray(d.tareas)){TA.plan={err:"Este archivo no es un plan de tareas."};renderTarea();return;}
     var byN={};Object.keys(P).forEach(function(id){byN[taNorm(P[id].name)]=id;});
+    /* si el nombre no es exacto (ej. «Pradolini Cande» y en la app «Pradolini Candela»): mismo apellido y nombre que empieza igual, y que sea una sola */
+    Object.keys(d.tareas[0]&&d.tareas[0].notas||{}).concat.apply([],d.tareas.map(function(t){return Object.keys(t.notas||{});})).forEach(function(n){
+      var k=taNorm(n);if(byN[k])return;var w=k.split(" "),sur=w[0],fn=(w[1]||"").slice(0,3);if(!sur||!fn)return;
+      var c=Object.keys(P).filter(function(id){var q=taNorm(P[id].name).split(" ");return q.indexOf(sur)>=0&&q.some(function(x){return x!==sur&&x.slice(0,3)===fn;});});
+      if(c.length===1)byN[k]=c[0];
+    });
     var ok={},sinCta={},noEst={};
     d.tareas.forEach(function(t){Object.keys(t.notas||{}).forEach(function(n){var id=byN[taNorm(n)];if(!id)noEst[n]=1;else if(!P[id].email)sinCta[P[id].name]=1;else ok[id]=1;});});
     TA.plan={d:d,ok:Object.keys(ok).length,sinCta:Object.keys(sinCta).sort(),noEst:Object.keys(noEst).sort(),byN:byN};renderTarea();
