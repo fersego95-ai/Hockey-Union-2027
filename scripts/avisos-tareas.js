@@ -25,20 +25,28 @@ async function main() {
   const db = admin.firestore();
   let jugadoras = 0, sinAviso = 0;
 
+  // Hoy y hora en Argentina (UTC-3): las tareas de un plan cargado por adelantado avisan el día que tocan, desde las 8
+  const ar = new Date(Date.now() - 3 * 3600 * 1000);
+  const hoy = ar.toISOString().slice(0, 10), hora = ar.getUTCHours();
+  let esperan = 0;
+
   for (const t of (await db.collection("tareas").where("avisar", "==", true).get()).docs) {
     const d = t.data();
+    if (d.fecha && d.fecha > hoy) { esperan++; continue; }
+    if (d.prog && d.fecha === hoy && hora < 8) { esperan++; continue; }
     // Primero se marca como avisada, así no se repite si dos ejecuciones coinciden
     await t.ref.update({ avisar: false, avisadaAt: new Date().toISOString() });
     for (const j of d.jug || []) {
       if (!j.email) continue;
       const p = await db.doc(`push/${j.email}`).get();
       if (!p.exists) { sinAviso++; continue; }
-      const body = (d.titulo ? corto(d.titulo, 60) + ". " : "") + (j.nota ? "Tu ritmo: " + corto(j.nota, 60) : "Mirala en tu inicio y marcala cuando la hagas.");
-      const ok = await mandar(p, { title: "Nueva tarea", body, url: URL_APP, tag: "tarea-" + t.id });
+      const body = d.prog ? (corto(d.titulo, 70) + ". Abrí la app para ver tus ritmos y marcala cuando la hagas.")
+        : (d.titulo ? corto(d.titulo, 60) + ". " : "") + (j.nota ? "Tu ritmo: " + corto(j.nota, 60) : "Mirala en tu inicio y marcala cuando la hagas.");
+      const ok = await mandar(p, { title: d.prog ? "Tarea de hoy" : "Nueva tarea", body, url: URL_APP, tag: "tarea-" + t.id });
       if (ok) jugadoras++; else sinAviso++;
     }
   }
-  console.log(`Tareas: ${jugadoras} jugadoras avisadas, ${sinAviso} sin las notificaciones activadas.`);
+  console.log(`Tareas: ${jugadoras} jugadoras avisadas, ${sinAviso} sin las notificaciones activadas, ${esperan} tareas esperando su día.`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

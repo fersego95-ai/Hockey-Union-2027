@@ -3042,7 +3042,7 @@ $("#sec-asist").addEventListener("click",function(e){
 });
 
 /* cuerpo técnico: tareas para las que faltaron (cada jugadora la ve en su inicio y la marca como hecha con RPE) */
-var TA={open:{},copyNota:null,copyDe:"",cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
+var TA={plan:null,open:{},copyNota:null,copyDe:"",cat:null,date:null,key:"",pres:null,sel:{},notas:{},tit:"",txt:"",aviso:true,list:null,est:{},msg:"",ok:"",busy:false,auto:{}};
 var TAST={a:"Ausente",j:"Avisó",p:"Presente"};
 function taIds(){return Object.keys(P).filter(function(id){return P[id].cat===TA.cat;})
     .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
@@ -3122,6 +3122,8 @@ function renderTarea(){
      '<label class="tachk"><input type="checkbox" id="ta-aviso"'+(TA.aviso?' checked':'')+'> Avisarles también por Mensajes</label>'+
      '<span class="small low" id="ta-msg" role="alert">'+esc(TA.msg)+'</span>'+(TA.ok?'<span class="small" style="color:#1E9E5A;font-weight:700">'+esc(TA.ok)+'</span>':'')+
      '<div><button type="button" class="b pri" id="ta-send"'+(TA.busy?' disabled':'')+'>'+(TA.busy?'Enviando…':'Enviar tarea'+(n?' a '+n+(n===1?' jugadora':' jugadoras'):''))+'</button></div></div>';
+  h+='<div class="editor"><h3>Cargar un plan de tareas</h3><p class="small muted">Para dejarles varias tareas de una vez (por ejemplo, el trote de las vacaciones). Subí el archivo del plan: cada tarea le aparece a cada jugadora y le avisa al celular recién el día que le toca.</p>'+
+     '<label class="f"><span>Archivo del plan (.json)</span><input type="file" id="ta-plan" accept=".json,application/json"></label>'+taPlanHtml()+'</div>';
   h+='<div><h2>Tareas enviadas</h2></div><div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+taListHtml()+'</div>';
   el.innerHTML=h;
 }
@@ -3148,6 +3150,48 @@ function sendTarea(){
   },function(){TA.busy=false;TA.msg="No se pudo enviar. Revisá tu conexión y probá de nuevo.";renderTarea();});
 }
 /* copiar la tarea de una jugadora (con su ritmo) al formulario de arriba, para mandársela a otra y ajustarle el ritmo */
+/* ---- plan de tareas desde archivo: {tipo:"plan-tareas-hockey-union", tareas:[{fecha,titulo,texto,notas:{"Apellido Nombre":"ritmo"}}]} ---- */
+function taNorm(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();}
+function taPlanLeer(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var d;try{d=JSON.parse(fr.result);}catch(e){TA.plan={err:"El archivo no se pudo leer. Tiene que ser el .json del plan."};renderTarea();return;}
+    if(!d||d.tipo!=="plan-tareas-hockey-union"||!Array.isArray(d.tareas)){TA.plan={err:"Este archivo no es un plan de tareas."};renderTarea();return;}
+    var byN={};Object.keys(P).forEach(function(id){byN[taNorm(P[id].name)]=id;});
+    var ok={},sinCta={},noEst={};
+    d.tareas.forEach(function(t){Object.keys(t.notas||{}).forEach(function(n){var id=byN[taNorm(n)];if(!id)noEst[n]=1;else if(!P[id].email)sinCta[P[id].name]=1;else ok[id]=1;});});
+    TA.plan={d:d,ok:Object.keys(ok).length,sinCta:Object.keys(sinCta).sort(),noEst:Object.keys(noEst).sort(),byN:byN};renderTarea();
+  };
+  fr.readAsText(file);
+}
+function taPlanHtml(){
+  var pl=TA.plan;if(!pl)return "";
+  if(pl.err)return '<p class="small low" role="alert">'+esc(pl.err)+'</p>';
+  if(pl.hecho)return '<p class="small" role="status"><b>'+esc(pl.hecho)+'</b></p>';
+  var ts=pl.d.tareas,f0=ts.map(function(t){return t.fecha;}).sort();
+  var h='<p class="small"><b>'+ts.length+' tareas</b>, del '+esc(largo(dLoc(f0[0])))+' al '+esc(largo(dLoc(f0[f0.length-1])))+', para <b>'+pl.ok+' jugadoras</b>.</p><ul class="small" style="margin:0;padding-left:18px">'+
+    ts.map(function(t){return '<li>'+esc(largo(dLoc(t.fecha)))+': '+esc(t.titulo)+'</li>';}).join("")+'</ul>';
+  if(pl.sinCta.length)h+='<p class="small muted">No tienen cuenta en la app y no les llega: '+esc(pl.sinCta.join(", "))+'.</p>';
+  if(pl.noEst.length)h+='<p class="small low">No las encontré en la app: '+esc(pl.noEst.join(", "))+'.</p>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b pri" data-taplango="1"'+(pl.busy?' disabled':'')+'>'+(pl.busy?'Cargando…':'Cargar las '+ts.length+' tareas')+'</button><button type="button" class="b" data-taplanx="1">Cancelar</button></div>';
+  return h;
+}
+function taPlanCargar(){
+  var pl=TA.plan;if(!pl||!pl.d||pl.busy)return;pl.busy=true;renderTarea();
+  var now=Date.now(),n=0,chain=Promise.resolve();
+  pl.d.tareas.forEach(function(t,i){
+    var jug=[];Object.keys(t.notas||{}).forEach(function(nm){var id=pl.byN[taNorm(nm)];if(id&&P[id].email)jug.push({id:id,email:P[id].email,nombre:P[id].name||"",cat:P[id].cat||"",nota:String(t.notas[nm]||"").trim()});});
+    if(!jug.length)return;
+    chain=chain.then(function(){
+      var ref=db.collection("tareas").doc(),b=db.batch(),cr=now+i;
+      b.set(ref,{fecha:t.fecha,cat:"plan",titulo:t.titulo,texto:t.texto,creada:cr,jug:jug,avisar:true,prog:true});
+      jug.forEach(function(j){b.set(db.doc("atletas/"+j.email+"/tareas/"+ref.id),{fecha:t.fecha,titulo:t.titulo,texto:t.texto,nota:j.nota,creada:cr,hecha:false,prog:true});});
+      return b.commit().then(function(){n++;});
+    });
+  });
+  chain.then(function(){TA.plan={hecho:"Listo: se cargaron "+n+" tareas. A cada jugadora le aparece cada una el día que le toca."};TA.key="";loadTarea(true);},
+    function(){pl.busy=false;pl.err="Se cargaron "+n+" tareas y después falló la conexión. Revisá Tareas enviadas antes de volver a subir el archivo, para no repetirlas.";renderTarea();});
+}
 function copyTarea(k){
   var tid=k.slice(0,k.indexOf("|")),mail=k.slice(k.indexOf("|")+1);
   var t=(TA.list||[]).filter(function(x){return x.id===tid;})[0];if(!t)return;
@@ -3169,6 +3213,7 @@ $("#sec-tarea").addEventListener("change",function(e){
   else if(t.dataset.tasel){if(t.checked){TA.sel[t.dataset.tasel]=true;if(TA.copyNota&&!TA.notas[t.dataset.tasel])TA.notas[t.dataset.tasel]=TA.copyNota;}else delete TA.sel[t.dataset.tasel];TA.ok="";var y=window.scrollY;renderTarea();window.scrollTo(0,y);
     var f=document.querySelector(t.checked?'#sec-tarea [data-tanota="'+t.dataset.tasel+'"]':'#sec-tarea [data-tasel="'+t.dataset.tasel+'"]');if(f)f.focus({preventScroll:true});}
   else if(t.id==="ta-aviso")TA.aviso=t.checked;
+  else if(t.id==="ta-plan"&&t.files&&t.files[0])taPlanLeer(t.files[0]);
 });
 $("#sec-tarea").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.tid)TA.open[d.dataset.tid]=d.open;},true);
 $("#sec-tarea").addEventListener("input",function(e){
@@ -3177,7 +3222,7 @@ $("#sec-tarea").addEventListener("input",function(e){
 });
 $("#sec-tarea").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite)return;
-  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
+  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.taplango)taPlanCargar();else if(b.dataset.taplanx){TA.plan=null;renderTarea();}else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
 });
 
 /* deportista: pantalla principal */
@@ -3593,12 +3638,12 @@ function loadAthTareas(){
   },function(){A.ta=[];});
 }
 function athTareasHtml(){
-  var ls=(A.ta||[]).filter(function(t){return !t.hecha||t.hechaEl===A.fecha;});
+  var ls=(A.ta||[]).filter(function(t){return (!t.fecha||t.fecha<=A.fecha)&&(!t.hecha||t.hechaEl===A.fecha);});
   if(!ls.length)return "";
   var h='<div><h2>Tarea</h2><p class="muted">Trabajo para hacer por tu cuenta. Cuando lo termines, marcalo y cargá qué tan duro lo sentiste.</p></div>';
   ls.forEach(function(t){
     var f=A.taf[t.id]||{};
-    h+='<div class="editor athbox tath"><h3>'+esc(t.titulo||"Tarea")+'</h3><p class="small muted">Del entrenamiento del '+esc(largo(dLoc(t.fecha)))+'</p>'+
+    h+='<div class="editor athbox tath"><h3>'+esc(t.titulo||"Tarea")+'</h3><p class="small muted">'+(t.prog?(t.fecha===A.fecha?'Para hoy, ':'Para el ')+esc(largo(dLoc(t.fecha))):'Del entrenamiento del '+esc(largo(dLoc(t.fecha))))+'</p>'+
        '<p class="tatxt">'+esc(t.texto||"")+'</p>'+(t.nota?'<p class="tanotaath"><b>Para vos:</b> '+esc(t.nota)+'</p>':'');
     if(t.hecha){h+='<div class="rlock"><b>✓ ¡La hiciste!</b><span>RPE '+esc(t.rpe)+(t.min?' × '+esc(t.min)+' min':'')+'</span></div></div>';return;}
     h+='<p class="small muted">¿Qué tan duro lo sentiste? 0 es reposo y 10 el esfuerzo máximo.</p><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
