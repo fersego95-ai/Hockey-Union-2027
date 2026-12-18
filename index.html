@@ -3164,11 +3164,21 @@ function taPlanLeer(file){
       var c=Object.keys(P).filter(function(id){var q=taNorm(P[id].name).split(" ");return q.indexOf(sur)>=0&&q.some(function(x){return x!==sur&&x.slice(0,3)===fn;});});
       if(c.length===1)byN[k]=c[0];
     });
-    var ok={},sinCta={},noEst={};
-    d.tareas.forEach(function(t){Object.keys(t.notas||{}).forEach(function(n){var id=byN[taNorm(n)];if(!id)noEst[n]=1;else if(!P[id].email)sinCta[P[id].name]=1;else ok[id]=1;});});
+    var ok={},sinCta={},noEst={},catN={};(S.config.cats||[]).forEach(function(c){catN[taNorm(c.name)]=1;});
+    d.tareas.forEach(function(t){
+      Object.keys(t.notas||{}).forEach(function(n){if(!byN[taNorm(n)])noEst[n]=1;});
+      (t.cats||[]).forEach(function(cn){if(!catN[taNorm(cn)])noEst["Categoría "+cn]=1;});
+      var de=taPlanDest(t,byN);Object.keys(de).forEach(function(id){if(!P[id].email)sinCta[P[id].name]=1;else ok[id]=1;});
+    });
     TA.plan={d:d,ok:Object.keys(ok).length,sinCta:Object.keys(sinCta).sort(),noEst:Object.keys(noEst).sort(),byN:byN};renderTarea();
   };
   fr.readAsText(file);
+}
+function taPlanDest(t,byN){
+  var out={},catN={};(S.config.cats||[]).forEach(function(c){catN[taNorm(c.name)]=c.id;});
+  (t.cats||[]).forEach(function(cn){var cid=catN[taNorm(cn)];Object.keys(P).forEach(function(id){if(cid&&P[id].cat===cid)out[id]=String(t.nota||"");});});
+  Object.keys(t.notas||{}).forEach(function(n){var id=byN[taNorm(n)];if(id)out[id]=String(t.notas[n]||"");});
+  return out;
 }
 function taPlanHtml(){
   var pl=TA.plan;if(!pl)return "";
@@ -3186,7 +3196,7 @@ function taPlanCargar(){
   var pl=TA.plan;if(!pl||!pl.d||pl.busy)return;pl.busy=true;renderTarea();
   var now=Date.now(),n=0,chain=Promise.resolve();
   pl.d.tareas.forEach(function(t,i){
-    var jug=[];Object.keys(t.notas||{}).forEach(function(nm){var id=pl.byN[taNorm(nm)];if(id&&P[id].email)jug.push({id:id,email:P[id].email,nombre:P[id].name||"",cat:P[id].cat||"",nota:String(t.notas[nm]||"").trim()});});
+    var de=taPlanDest(t,pl.byN),jug=[];Object.keys(de).forEach(function(id){if(P[id].email)jug.push({id:id,email:P[id].email,nombre:P[id].name||"",cat:P[id].cat||"",nota:de[id].trim()});});
     if(!jug.length)return;
     chain=chain.then(function(){
       var ref=db.collection("tareas").doc(),b=db.batch(),cr=now+i;
