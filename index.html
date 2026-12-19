@@ -701,7 +701,45 @@ header.top h1,body[data-view="inicio"] .brandtxt h1{color:var(--navy);font-size:
 .home .today{font-size:2.3rem;font-weight:700;line-height:1.05;margin:0}
 .home .today small{display:block;font-family:var(--body);font-size:.95rem;font-weight:400;color:var(--muted);margin-top:6px}
 .top2{gap:16px}
-.vacc{border-color:var(--accent);border-width:2px}
+.hcard.vacc{position:relative;overflow:hidden;isolation:isolate;border:0;color:#16304F;background:linear-gradient(165deg,#FFD98A 0%,#FFEBC4 35%,#FFF8EC 60%,#DDF0FA 100%)}
+.hcard.vacc::before{content:"";position:absolute;z-index:-1;top:-56px;right:-50px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#FFE27A 0%,#F7B500 58%,rgba(247,181,0,0) 72%)}
+.hcard.vacc .hcardh span{color:var(--navy)}.hcard.vacc .hcardh a{color:var(--navy)}.hcard.vacc p,.hcard.vacc .vacq span{color:#16304F}
+.vacq{display:flex;align-items:center;gap:12px;margin-top:4px}
+.vacq b{font-family:var(--display);font-size:2.8rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.vacq span{font-size:.92rem;line-height:1.3}
+.hcard .vacq b{color:var(--clubred)}
+/* cartel de la jugadora: cielo de verano con sol y olas */
+#ath-top .mibox.vacbox{position:relative;overflow:hidden;isolation:isolate;gap:10px;color:#16304F;border:0;border-radius:18px;padding:20px 16px 34px;
+  background:linear-gradient(165deg,#FFD98A 0%,#FFEBC4 32%,#FFF8EC 55%,#DDF0FA 100%);box-shadow:0 1px 0 rgba(22,51,110,.06),0 8px 24px -12px rgba(22,51,110,.35)}
+#ath-top .mibox.vacbox::before{content:"";position:absolute;z-index:-1;top:-62px;right:-56px;width:140px;height:140px;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#FFE27A 0%,#F7B500 58%,rgba(247,181,0,0) 72%)}
+#ath-top .mibox.vacbox::after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:46px;opacity:.55;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 46' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C60 6 110 38 170 22 S290 6 400 22 V46 H0Z' fill='%2389C8E8'/%3E%3Cpath d='M0 32 C70 20 130 44 200 32 S330 20 400 32 V46 H0Z' fill='%235AAFDB'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+#ath-top .mibox.vacbox .lab{color:#B4531A;font-weight:700}
+#ath-top .mibox.vacbox .big{color:var(--navy);font-size:1.75rem;line-height:1.1}
+#ath-top .mibox.vacbox .vacq b{color:var(--clubred)}
+.vact{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:12px 10px;border-radius:14px;background:rgba(255,255,255,.62);backdrop-filter:blur(2px)}
+.vacth{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#ath-top .vacth span{font-size:.9rem;color:#4A5D73}
+.vacseg{display:grid;gap:5px}
+.vs{appearance:none;border:1.5px solid rgba(22,51,110,.28);background:#fff;color:var(--navy);border-radius:10px;min-height:48px;padding:4px 2px;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 200ms ease,border-color 200ms ease}
+.vs b{display:block;font-size:1.05rem;line-height:1.1;color:inherit}.vs small{display:block;font-size:.7rem;font-weight:600;color:inherit;opacity:.8}
+.vs:active{transform:scale(.95)}
+.vs-ok{background:var(--navy);border-color:var(--navy);color:#fff}
+.vs-hoy{border:2px solid var(--clubred);color:var(--clubred)}
+.vs-pas{border-style:dashed;background:transparent;color:#6B7C8F}
+.vs-fut{background:rgba(255,255,255,.5);border-color:rgba(22,51,110,.14);color:#7A8A9C}
+.vs[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--navy)}
+.vs:focus-visible{outline:3px solid var(--clubred);outline-offset:2px}
+.vacdet{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}
+#ath-top .vacdet .vacest{font-size:.88rem;color:#4A5D73}
+.vacdet .vacgo{margin-top:8px}
+.vacin{animation:vacin 220ms var(--ease-out)}
+@keyframes vacin{from{opacity:0;transform:translateY(4px);filter:blur(2px)}}
+#ath-top .vacgo{align-self:flex-start;background:var(--navy);color:#fff;border-color:var(--navy)}
+#ath-top .vacbox>.vacgo{background:rgba(255,255,255,.85);color:var(--navy);border-color:rgba(22,51,110,.35)}
+@media (prefers-reduced-motion:reduce){.vacin{animation:vacfade 160ms ease}.vs{transition:background-color 200ms ease}@keyframes vacfade{from{opacity:0}}}
+
 .hcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .hcardh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .hcardh span{font-family:var(--display);font-weight:600;font-size:1.25rem}
@@ -2182,6 +2220,12 @@ function athChatHtml(){
     '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" id="ch-send">Enviar</button></div></div>';
 }
 $("#ath").addEventListener("click",function(e){
+  var vs=e.target.closest("[data-vacseg]");
+  if(vs){A.vacSel=+vs.dataset.vacseg;var tp=$("#ath-top");if(tp){tp.innerHTML=athTop();var d=tp.querySelector(".vacdet");if(d)d.classList.add("vacin");var nb=tp.querySelector('[data-vacseg="'+A.vacSel+'"]');if(nb)nb.focus({preventScroll:true});}return;}
+  var vg=e.target.closest("[data-vacgo]");
+  if(vg){var tg=document.getElementById(vg.dataset.vacgo);if(tg)tg.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}
+});
+$("#ath").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.chq){var t=$("#ch-txt");if(t){t.value=b.dataset.chq+": ";t.focus();}return;}
   if(b.id==="ch-send"){var t2=$("#ch-txt"),v=t2.value;if(!v.trim())return;b.disabled=true;
@@ -3315,9 +3359,29 @@ function athRank(){
   if(!A.rank||!A.info.cat||!A.rank.cats||!A.rank.cats[A.info.cat])return "";
   return '<div><h2>Competencias'+(A.rank.cats[A.info.cat].grupo?'':' de tu categoría')+'</h2></div>'+rankHtml(A.rank,A.info.cat,A.info.player,false);
 }
+/* Cartel de vacaciones interactivo: cuenta regresiva a la vuelta y la tarea de vacaciones como una tira de días que se tocan */
+function vacAthHtml(c){
+  var ts=(A.ta||[]).filter(function(t){return t.prog;}).sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0;});
+  var hoy=A.fecha,hechas=ts.filter(function(t){return t.hecha;}).length;
+  var h='<div class="mibox vacbox"><span class="lab">Receso de verano</span><b class="big">¡Felices vacaciones!</b><span>'+esc(vacMsg(c))+'</span>';
+  if(ts.length){
+    if(A.vacSel==null||!ts[A.vacSel]){var i=-1;ts.some(function(t,k){if(t.fecha>=hoy){i=k;return true;}return false;});A.vacSel=i<0?ts.length-1:i;}
+    h+='<div class="vact"><div class="vacth"><b>Tu tarea de vacaciones</b><span>'+(hechas===ts.length?'¡La completaste toda!':'Hiciste '+hechas+' de '+ts.length)+'</span></div>'+
+       '<div class="vacseg" role="group" aria-label="Días de la tarea de vacaciones" style="grid-template-columns:repeat('+Math.min(ts.length,8)+',minmax(0,1fr))">';
+    ts.forEach(function(t,i){
+      var st=t.hecha?'ok':t.fecha===hoy?'hoy':t.fecha<hoy?'pas':'fut',d=dLoc(t.fecha);
+      h+='<button type="button" class="vs vs-'+st+'" data-vacseg="'+i+'" aria-pressed="'+(i===A.vacSel)+'" aria-label="'+esc(largo(d)+": "+(t.titulo||"Tarea"))+'"><b>'+d.getDate()+'</b><small>'+MES[d.getMonth()]+'</small></button>';
+    });
+    var t=ts[A.vacSel],est=t.hecha?'La hiciste':t.fecha===hoy?'Es para hoy':t.fecha<hoy?'Quedó pendiente: todavía la podés hacer':'Todavía no llegó';
+    h+='</div><div class="vacdet" aria-live="polite"><b>'+esc(cap(largo(dLoc(t.fecha))))+'</b><span>'+esc(t.titulo||"Tarea")+'</span><span class="vacest">'+esc(est)+'</span>'+
+       ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Ver la tarea</button>':'')+'</div></div>';
+  }
+  h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
+  return h+'</div>';
+}
 function athTop(){
   var c=A.pub;if(!c)return "";
-  if(c.vacaciones==="si")return '<div class="mibox vacc"><b class="big">¡Felices vacaciones!</b><span>'+esc(vacMsg(c))+'</span></div>';
+  if(c.vacaciones==="si")return vacAthHtml(c);
   var cat=A.info.cat||"",hs=(c.horarios||{})[cat]||{},now=new Date(),dk=DKEY[now.getDay()];
   var h='<div class="mibox"><span class="lab">'+(cat?esc(catName(cat,c)):'Hoy')+'</span><b class="big">'+(hs[dk]?'Entrenás '+esc(hs[dk]):'Hoy no entrenás')+'</b>';
   var prox=null;Object.keys(c.eventos||{}).sort().some(function(f){
@@ -3675,6 +3739,7 @@ function loadAthTareas(){
   db.collection("atletas/"+me+"/tareas").where("fecha",">=",dPlus(A.fecha,-21)).get().then(function(sn){
     A.ta=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){return (b.creada||0)-(a.creada||0);});
     var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();
+    var tp=$("#ath-top");if(tp&&A.pub&&A.pub.vacaciones==="si")tp.innerHTML=athTop();
   },function(){A.ta=[];});
 }
 function athTareasHtml(){
