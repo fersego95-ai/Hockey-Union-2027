@@ -3198,7 +3198,7 @@ function taPlanHtml(){
   var ts=pl.d.tareas,f0=ts.map(function(t){return t.fecha;}).sort();
   var h='<p class="small"><b>'+ts.length+' tareas</b>, del '+esc(largo(dLoc(f0[0])))+' al '+esc(largo(dLoc(f0[f0.length-1])))+', para <b>'+pl.ok+' jugadoras</b>.</p><ul class="small" style="margin:0;padding-left:18px">'+
     ts.map(function(t){return '<li>'+esc(largo(dLoc(t.fecha)))+': '+esc(t.titulo)+'</li>';}).join("")+'</ul>';
-  if(pl.sinCta.length)h+='<p class="small muted">No tienen cuenta en la app y no les llega: '+esc(pl.sinCta.join(", "))+'.</p>';
+  if(pl.sinCta.length)h+='<p class="small muted">Todavía no tienen cuenta: '+esc(pl.sinCta.join(", "))+'. Cuando se registren, les llegan solas las tareas que todavía no pasaron.</p>';
   if(pl.noEst.length)h+='<p class="small low">No las encontré en la app: '+esc(pl.noEst.join(", "))+'.</p>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b pri" data-taplango="1"'+(pl.busy?' disabled':'')+'>'+(pl.busy?'Cargando…':'Cargar las '+ts.length+' tareas')+'</button><button type="button" class="b" data-taplanx="1">Cancelar</button></div>';
   return h;
@@ -3207,11 +3207,14 @@ function taPlanCargar(){
   var pl=TA.plan;if(!pl||!pl.d||pl.busy)return;pl.busy=true;renderTarea();
   var now=Date.now(),n=0,chain=Promise.resolve();
   pl.d.tareas.forEach(function(t,i){
-    var de=taPlanDest(t,pl.byN),jug=[];Object.keys(de).forEach(function(id){if(P[id].email)jug.push({id:id,email:P[id].email,nombre:P[id].name||"",cat:P[id].cat||"",nota:de[id].trim()});});
-    if(!jug.length)return;
+    var de=taPlanDest(t,pl.byN),jug=[],pend={};Object.keys(de).forEach(function(id){if(P[id].email)jug.push({id:id,email:P[id].email,nombre:P[id].name||"",cat:P[id].cat||"",nota:de[id].trim()});else pend[id]=de[id].trim();});
+    /* pend y catIds: el servidor le carga la tarea sola a la que se registre después */
+    var catN={};(S.config.cats||[]).forEach(function(c){catN[taNorm(c.name)]=c.id;});
+    var catIds=(t.cats||[]).map(function(cn){return catN[taNorm(cn)];}).filter(Boolean);
+    if(!jug.length&&!Object.keys(pend).length&&!catIds.length)return;
     chain=chain.then(function(){
       var ref=db.collection("tareas").doc(),b=db.batch(),cr=now+i;
-      b.set(ref,{fecha:t.fecha,cat:"plan",titulo:t.titulo,texto:t.texto,creada:cr,jug:jug,avisar:true,prog:true});
+      b.set(ref,{fecha:t.fecha,cat:"plan",titulo:t.titulo,texto:t.texto,creada:cr,jug:jug,avisar:true,prog:true,pend:pend,catIds:catIds,notaCat:String(t.nota||"")});
       jug.forEach(function(j){b.set(db.doc("atletas/"+j.email+"/tareas/"+ref.id),{fecha:t.fecha,titulo:t.titulo,texto:t.texto,nota:j.nota,creada:cr,hecha:false,prog:true});});
       return b.commit().then(function(){n++;});
     });
