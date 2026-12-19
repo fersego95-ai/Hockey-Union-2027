@@ -750,6 +750,8 @@ header.top h1,body[data-view="inicio"] .brandtxt h1{color:var(--navy);font-size:
 .vacdet{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}
 #ath-top .vacdet .vacest{font-size:.88rem;color:#4A5D73}
 .vacdet .vacgo{margin-top:8px}
+#ath-top .vacdet .vactxt{margin-top:8px;font-size:.95rem;line-height:1.45;color:#16304F}
+#ath-top .vacdet .tanotaath.vactxt{background:rgba(255,255,255,.75)}
 .vacin{animation:vacin 220ms var(--ease-out)}
 @keyframes vacin{from{opacity:0;transform:translateY(4px);filter:blur(2px)}}
 #ath-top .vacgo{align-self:flex-start;background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -3414,7 +3416,8 @@ function vacAthHtml(c){
     });
     var t=ts[A.vacSel],est=t.hecha?'La hiciste':t.fecha===hoy?'Es para hoy':t.fecha<hoy?'Quedó pendiente: todavía la podés hacer':'Todavía no llegó';
     h+='</div><div class="vacdet" aria-live="polite"><b>'+esc(cap(largo(dLoc(t.fecha))))+'</b><span>'+esc(t.titulo||"Tarea")+'</span><span class="vacest">'+esc(est)+'</span>'+
-       ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Ver la tarea</button>':'')+'</div></div>';
+       (t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+
+       ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>':'')+'</div></div>';
   }
   h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
   return h+'</div>';
