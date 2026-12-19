@@ -299,6 +299,13 @@ button.b:disabled{opacity:.4;cursor:default}
 @media (max-width:560px){.arow{grid-template-columns:1fr}.arow .st{order:3}}
 .tacard{background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .tacard summary{display:flex;flex-direction:column;gap:2px;padding:12px 14px;cursor:pointer}
+.assusp{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:10px;padding:14px 16px;background:var(--surface)}
+.assusp>b{font-size:1.1rem}
+.assuspf{gap:10px}
+.aschips{display:flex;flex-wrap:wrap;gap:8px}
+.aschips button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms var(--ease-out,ease)}
+.aschips button:active{transform:scale(.97)}
+.aschips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .tacopia{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:8px;padding:10px 12px}
 .tabody{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
 .tatxt{white-space:pre-line;margin:0}
@@ -3039,7 +3046,8 @@ $("#sec-wellness").addEventListener("click",function(e){
 });
 
 /* cuerpo técnico: asistencia */
-var AS={cat:null,date:null,key:"",pres:null,hist:null,msg:""};
+var AS={cat:null,date:null,key:"",pres:null,hist:null,msg:"",susp:null,suspOpen:false,mot:"",motTxt:""};
+var ASMOT=["Lluvia","Cancha ocupada","Feriado","Partido o torneo","Otro"];
 var ASL=[["p","Presente"],["a","Ausente"],["j","Avisó"]];
 function asIds(){return Object.keys(P).filter(function(id){return P[id].cat===AS.cat;})
     .sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});}
@@ -3049,19 +3057,19 @@ function loadAsist(force){
   if(!cats.some(function(c){return c.id===AS.cat;}))AS.cat=cats.length?cats[0].id:null;
   if(!AS.date)AS.date=isoToday();
   var key=AS.cat+"|"+AS.date;
-  if(!force&&key===AS.key&&AS.pres){renderAsist();return;}
+  if(!force&&key===AS.key&&AS.pres){if(!$("#sec-asist").contains(document.activeElement)||document.activeElement.tagName==="BUTTON")renderAsist();return;}
   AS.key=key;AS.pres=null;AS.hist=null;AS.msg="";renderAsist();
   if(!AS.cat)return;
   db.collection("asist").where("fecha",">=",dPlus(AS.date,-29)).where("fecha","<=",AS.date).get().then(function(sn){
     if(AS.key!==key)return;var h={};
-    sn.docs.forEach(function(x){var d=x.data();if(d.cat===AS.cat)h[d.fecha]=d.pres||{};});
-    AS.hist=h;AS.pres=clone(h[AS.date]||{});renderAsist();
+    var su=null;sn.docs.forEach(function(x){var d=x.data();if(d.cat!==AS.cat)return;h[d.fecha]=d.pres||{};if(d.fecha===AS.date&&d.susp)su={motivo:d.motivo||""};});
+    AS.hist=h;AS.pres=clone(h[AS.date]||{});AS.susp=su;AS.suspOpen=false;renderAsist();
   },function(){if(AS.key!==key)return;AS.hist={};AS.pres={};AS.msg="No se pudo leer la asistencia guardada.";renderAsist();});
 }
 function saveAsist(){
   AS.hist[AS.date]=clone(AS.pres);
   var ref=db.doc("asist/"+AS.cat+"_"+AS.date),n=Object.keys(AS.pres).length;
-  (n?ref.set({cat:AS.cat,fecha:AS.date,pres:clone(AS.pres)}):ref.delete()).then(function(){AS.msg="";syncRank();},function(){AS.msg="No se pudo guardar. Revisá tu conexión.";var m=$("#as-msg");if(m)m.textContent=AS.msg;});
+  (AS.susp?ref.set({cat:AS.cat,fecha:AS.date,pres:{},susp:true,motivo:AS.susp.motivo||""}):n?ref.set({cat:AS.cat,fecha:AS.date,pres:clone(AS.pres)}):ref.delete()).then(function(){AS.msg="";syncRank();},function(){AS.msg="No se pudo guardar. Revisá tu conexión.";var m=$("#as-msg");if(m)m.textContent=AS.msg;});
 }
 function renderAsist(){
   var el=$("#sec-asist"),cats=S.config.cats||[];
@@ -3070,9 +3078,23 @@ function renderAsist(){
   h+='<div class="wctl"><label class="f"><span>Categoría</span><select id="as-cat">'+
      cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===AS.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
      '<label class="f"><span>Día</span><input type="date" id="as-date" value="'+esc(AS.date||"")+'"></label>'+
-     (canWrite?'<button type="button" class="b" id="as-all">Marcar presentes a las que faltan</button>':'')+'</div>';
+     (canWrite&&!AS.susp?'<button type="button" class="b" id="as-all">Marcar presentes a las que faltan</button>':'')+'</div>';
+  var sb='';
+  if(AS.pres&&!AS.susp&&canWrite){
+    if(!AS.suspOpen)sb+='<div><button type="button" class="b" data-assusp="open">Se suspendió la práctica</button></div>';
+    else{
+      var nm=Object.keys(AS.pres).length;
+      sb+='<div class="editor assuspf"><b>¿Por qué se suspendió?</b><div class="aschips" role="group" aria-label="Motivo">'+
+        ASMOT.map(function(m){return '<button type="button" data-asmot="'+esc(m)+'" aria-pressed="'+(AS.mot===m)+'">'+esc(m)+'</button>';}).join("")+'</div>'+
+        (AS.mot==="Otro"?'<label class="f"><span>Contá el motivo</span><input type="text" id="as-mottxt" maxlength="80" value="'+esc(AS.motTxt)+'" placeholder="Por ejemplo: corte de luz"></label>':'')+
+        (nm?'<p class="small low">'+(nm===1?'Se va a borrar la marca que ya pusiste ese día.':'Se van a borrar las '+nm+' marcas que ya pusiste ese día.')+'</p>':'')+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b pri" data-assusp="ok"'+(AS.mot?'':' disabled')+'>Marcar como suspendida</button><button type="button" class="b" data-assusp="x">Cancelar</button></div></div>';
+    }
+  }
+  h+=sb;
   var ids=asIds();
   if(!AS.pres)h+='<p class="muted">Cargando…</p>';
+  else if(AS.susp)h+='<div class="assusp" role="status"><b>Práctica suspendida</b><span>'+esc(AS.susp.motivo||"Sin motivo")+'</span><span class="small muted">Este día no cuenta para el porcentaje de asistencia ni para las competencias.</span>'+(canWrite?'<button type="button" class="b" data-assusp="undo">Deshacer: hubo práctica</button>':'')+'</div>';
   else if(!ids.length)h+='<p class="muted">Esta categoría todavía no tiene jugadoras cargadas.</p>';
   else{
     var cnt={p:0,a:0,j:0};ids.forEach(function(id){var v=AS.pres[id];if(cnt[v]!=null)cnt[v]++;});
@@ -3090,12 +3112,21 @@ function renderAsist(){
   }
   el.innerHTML=h+'<span class="small low" id="as-msg" role="alert">'+esc(AS.msg)+'</span>';
 }
+$("#sec-asist").addEventListener("input",function(e){if(e.target.id==="as-mottxt")AS.motTxt=e.target.value;});
 $("#sec-asist").addEventListener("change",function(e){
   if(e.target.id==="as-cat"){AS.cat=e.target.value;loadAsist(true);}
   else if(e.target.id==="as-date"&&e.target.value){AS.date=e.target.value;loadAsist(true);}
 });
 $("#sec-asist").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite||!AS.pres)return;
+  if(b.dataset.asmot){AS.mot=b.dataset.asmot;renderAsist();var f=document.querySelector('#sec-asist [data-asmot="'+AS.mot+'"]');if(f)f.focus({preventScroll:true});if(AS.mot==="Otro"){var t=$("#as-mottxt");if(t)t.focus();}return;}
+  if(b.dataset.assusp){var k=b.dataset.assusp,y0=window.scrollY;
+    if(k==="open"){AS.suspOpen=true;AS.mot="";AS.motTxt="";}
+    else if(k==="x")AS.suspOpen=false;
+    else if(k==="ok"){if(!AS.mot)return;AS.susp={motivo:AS.mot==="Otro"?(String(AS.motTxt||"").trim()||"Otro"):AS.mot};AS.pres={};AS.suspOpen=false;saveAsist();}
+    else if(k==="undo"){AS.susp=null;saveAsist();}
+    renderAsist();window.scrollTo(0,y0);return;}
+  if(AS.susp)return;
   if(b.id==="as-all"){asIds().forEach(function(id){if(!AS.pres[id])AS.pres[id]="p";});}
   else if(b.dataset.as){var id=b.dataset.id;if(AS.pres[id]===b.dataset.as)delete AS.pres[id];else AS.pres[id]=b.dataset.as;}
   else return;
