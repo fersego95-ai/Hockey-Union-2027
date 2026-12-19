@@ -688,6 +688,12 @@ header.top .toprow{justify-content:space-between}
 header.top .brand{flex-direction:column;gap:10px;justify-content:center}
 header.top .crest,body[data-view="inicio"] header.top .crest{height:84px;width:auto;border:0;border-radius:0;padding:0;background:transparent}
 header.top h1,body[data-view="inicio"] .brandtxt h1{color:var(--navy);font-size:2.1rem;font-weight:700;line-height:1.05;margin:0}
+/* Modo oscuro «noche azul»: fondo azul muy oscuro con un brillo arriba, y el título claro para que se lea */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#070D1C;--surface:#111A30;--sunk:#050A16;--line:#24304D}
+  :root:not([data-theme="light"]) body{background:radial-gradient(120% 60% at 50% -10%,#1A2C5A 0%,#070D1C 60%) fixed #070D1C}
+  :root:not([data-theme="light"]) header.top h1,:root:not([data-theme="light"]) body[data-view="inicio"] .brandtxt h1{color:#F2F5FB}
+}
 .club-yr{font-family:var(--display);font-weight:600;color:var(--clubred);font-size:1.05rem;margin:6px 0 0}
 .clubstripe{margin:-28px calc(50% - 50vw) 0;height:7px;background:linear-gradient(90deg,var(--clubred) 0 50%,var(--navy) 50% 100%)}
 @media (max-width:480px){header.top .crest,body[data-view="inicio"] header.top .crest{height:72px}header.top h1,body[data-view="inicio"] .brandtxt h1{font-size:1.75rem}}
