@@ -3777,12 +3777,13 @@ $("#ath").addEventListener("input",function(e){
 /* deportista: tareas que le dejó el preparador físico */
 function loadAthTareas(){
   db.collection("atletas/"+me+"/tareas").where("fecha",">=",dPlus(A.fecha,-21)).get().then(function(sn){
-    A.ta=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){return (b.creada||0)-(a.creada||0);});
+    A.taErr=false;A.ta=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;}).sort(function(a,b){return (b.creada||0)-(a.creada||0);});
     var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();
     var tp=$("#ath-top");if(tp&&A.pub&&A.pub.vacaciones==="si")tp.innerHTML=athTop();
-  },function(){A.ta=[];});
+  },function(){A.ta=[];A.taErr=true;var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();});
 }
 function athTareasHtml(){
+  if(A.taErr)return '<div class="editor athbox"><h3>Tarea</h3><p class="small low">No se pudieron cargar tus tareas. Cerrá la app y volvé a abrirla; si sigue pasando, avisale al profe.</p></div>';
   var ls=(A.ta||[]).filter(function(t){return (!t.fecha||t.fecha<=A.fecha)&&(!t.hecha||t.hechaEl===A.fecha);});
   if(!ls.length)return "";
   var h='<div><h2>Tarea</h2><p class="muted">Trabajo para hacer por tu cuenta. Cuando lo termines, marcalo y cargá qué tan duro lo sentiste.</p></div>';
