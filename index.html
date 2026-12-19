@@ -787,6 +787,7 @@ header.top h1,body[data-view="inicio"] .brandtxt h1{color:var(--navy);font-size:
 #ath-top .mibox .kv span{color:#DCE6F8}
 .athbox{border-radius:14px}
 .wlh{display:flex;justify-content:space-between;align-items:baseline}.wlh h3{margin:0}
+.verfoot[hidden]{display:none}
 .verfoot{display:flex;justify-content:center;padding:8px 0 0}
 .verfoot span{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-variant-numeric:tabular-nums}
 .verfoot i{width:7px;height:7px;border-radius:50%;background:#2E9B62}
@@ -893,7 +894,7 @@ var FIREBASE_CONFIG = {
     <section id="sec-settings"></section>
     </div>
   </main>
-  <footer class="verfoot"><span id="verfoot"><i aria-hidden="true"></i>Versión 9 · actualizada el 17/12/2026 a las 19:31</span></footer>
+  <footer class="verfoot" id="verfootw" hidden><span id="verfoot"><i aria-hidden="true"></i>Versión 9 · actualizada el 17/12/2026 a las 19:31</span></footer>
 </div>
 
 <script>
@@ -4485,7 +4486,8 @@ function start(){
     db=firebase.firestore();
     db.doc("plan/config").get().then(function(){
       return db.doc("staff/"+me).get().then(function(sn){if(sn.exists){isTec=true;canWrite=false;TCATS=(sn.data().cats||[]).slice();if(TCATS.indexOf("s19")>=0&&TCATS.indexOf("sup")<0)TCATS.push("sup");document.body.classList.add("tec");visita("profe");}},function(){}).then(function(){
-        if(!isTec)return;
+        /* el cartel de versión lo ve solo el admin */
+        if(!isTec){var vf=$("#verfootw");if(vf)vf.hidden=false;return;}
         var na=$("#nav-ajustes");if(na)na.hidden=true;var nt=$("#nav-tarea");if(nt)nt.hidden=true;
         return db.doc("atletas/"+me).get().then(function(a){if(a.exists)dual=true;},function(){});
       }).then(function(){
