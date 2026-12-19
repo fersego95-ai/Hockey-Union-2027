@@ -701,6 +701,7 @@ header.top h1,body[data-view="inicio"] .brandtxt h1{color:var(--navy);font-size:
 .home .today{font-size:2.3rem;font-weight:700;line-height:1.05;margin:0}
 .home .today small{display:block;font-family:var(--body);font-size:.95rem;font-weight:400;color:var(--muted);margin-top:6px}
 .top2{gap:16px}
+.vacc{border-color:var(--accent);border-width:2px}
 .hcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .hcardh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .hcardh span{font-family:var(--display);font-weight:600;font-size:1.25rem}
@@ -1008,6 +1009,9 @@ function hwLoad(key){
     return db.doc("atletas/"+m+"/wellness/"+f).get().then(function(sn){return sn.exists?{id:id,state:"ok",d:sn.data(),avg:null}:{id:id,state:"pend"};},function(){return {id:id,state:"err"};});
   })).then(function(rows){if(HW.key!==key)return;HW.rows=rows;var b=$("#hw-box");if(b)b.innerHTML=hwHtml();});
 }
+/* Vacaciones: en vez de "Hoy entrenan" se muestra un cartel (se prende y apaga en Ajustes) */
+var VAC_DEF="Que la pasen lindo. Sigan entrenando con las tareas y el gimnasio para llegar bien a la pretemporada.";
+function vacMsg(c){return String(c&&c.vacMsg||"").trim()||VAC_DEF;}
 function renderHome(){
   var el=$("#sec-home");if(!el||!S.config)return;
   var c=S.config,hs=c.horarios||{},cats=c.cats||[],now=new Date(),dk=DKEY[now.getDay()];
@@ -1017,12 +1021,14 @@ function renderHome(){
   tod.sort(function(a,b){return hm(hs[a.id][dk])-hm(hs[b.id][dk]);});
   var sub=String(now.getFullYear());
   try{var ws=weeks(),ti=todayIdx(ws);if(ti>=0){var w=ws[ti],nb=ws.filter(function(x){return x.pi===w.pi;}).length;sub=(w.phase.name||"Plan")+' · semana '+(w.i+1)+(nb>1?' de '+nb:'');}}catch(e){}
-  var h='<p class="today">'+largo(now)+'<small>'+esc(sub)+'</small></p><div class="top2"><div class="hcard"><div class="hcardh"><span>Hoy entrenan</span>'+(any?'<a href="#horarios" data-view="horarios">Semana</a>':'')+'</div>';
+  var h='<p class="today">'+largo(now)+'<small>'+esc(sub)+'</small></p><div class="top2"><div class="hcard'+(c.vacaciones==="si"?' vacc':'')+'">';
+  if(c.vacaciones==="si")h+='<div class="hcardh"><span>¡Felices vacaciones!</span>'+(canWrite?'<a href="#ajustes" data-view="ajustes">Cambiar</a>':'')+'</div><p style="margin:0">'+esc(vacMsg(c))+'</p>';
+  else{h+='<div class="hcardh"><span>Hoy entrenan</span>'+(any?'<a href="#horarios" data-view="horarios">Semana</a>':'')+'</div>';
   if(!any)h+='<span class="muted">Todavía no hay horarios cargados.</span>'+(canWrite?'<a href="#ajustes" data-view="ajustes">Cargar horarios</a>':'');
   else{
     if(tod.length){h+='<ul class="sesl">';tod.forEach(function(k){h+='<li><b>'+esc(k.name)+'</b><span>'+esc(hhmm(hs[k.id][dk]))+'</span></li>';});h+='</ul>';}
     else h+='<span class="muted">Hoy no hay entrenamientos.</span>';
-  }
+  }}
   h+='</div>'+(canWrite?'<div class="hcard" id="hw-box">'+hwHtml()+'</div>':'')+'</div>';
   var rc=(S.config.cats||[]).filter(function(k){return RK&&RK.cats&&RK.cats[k.id];});
   if(!RKC||!rc.some(function(k){return k.id===RKC;}))RKC=rc.length?rc[0].id:((S.config.cats||[])[0]||{}).id;
@@ -1646,6 +1652,9 @@ function renderSettings(){
      '<div class="basics"><label class="f"><span>Recordatorio diario</span><select data-k="recordatorio"><option value="si"'+(c.recordatorio!=="no"?" selected":"")+'>Activado</option><option value="no"'+(c.recordatorio==="no"?" selected":"")+'>Pausado</option></select></label>'+
      '<label class="f"><span>Clave de notificaciones web (Firebase → Cloud Messaging)</span><input type="text" data-k="vapid" spellcheck="false" autocomplete="off" placeholder="Empieza con B…" value="'+esc(c.vapid||"")+'"></label></div>'+
      '<p class="small" id="push-count">'+(PUSHN==null?'':pushCountTxt())+'</p></div>';
+  h+='<div class="list"><span class="lab">Vacaciones</span><p class="small muted">Mientras esté activado, en el inicio de todas (jugadoras y profes) se cambia «Hoy entrenan» por un cartel de felices vacaciones con este mensaje.</p>'+
+     '<div class="basics"><label class="f"><span>Cartel de vacaciones</span><select data-k="vacaciones"><option value="no"'+(c.vacaciones!=="si"?" selected":"")+'>Apagado</option><option value="si"'+(c.vacaciones==="si"?" selected":"")+'>Activado</option></select></label></div>'+
+     '<label class="f"><span>Mensaje</span><textarea data-k="vacMsg" maxlength="300" placeholder="'+esc(VAC_DEF)+'">'+esc(c.vacMsg||"")+'</textarea></label></div>';
   h+='<div class="list vis"><span class="lab">Quién usa la app</span><p class="small muted">Solo lo ves vos. Cuenta desde el 12/12/2026: el punto verde es que la tienen abierta ahora; «de 7 días» es en cuántos de los últimos 7 días la abrieron.</p><div id="vis-box">'+visInner()+'</div></div>';
   h+='<div class="list"><span class="lab">Fases: nombre, semanas y objetivo</span>';
   (c.phases||[]).forEach(function(p,i){
@@ -2657,7 +2666,7 @@ function syncAthlete(id){
 }
 function syncPub(){
   var c=S.config;if(!c||!db||!canWrite)return;
-  db.doc("plan/publico").set(clone({titulo:c.titulo||"",cats:c.cats||[],horarios:c.horarios||{},eventos:c.eventos||{},tests:c.tests||[],vapid:String(c.vapid||"").trim()})).catch(function(){});
+  db.doc("plan/publico").set(clone({titulo:c.titulo||"",cats:c.cats||[],horarios:c.horarios||{},eventos:c.eventos||{},tests:c.tests||[],vapid:String(c.vapid||"").trim(),vacaciones:c.vacaciones||"no",vacMsg:String(c.vacMsg||"")})).catch(function(){});
   syncReg();
 }
 function codigoDe(c){return String((c||{}).codigo||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);}
@@ -3308,6 +3317,7 @@ function athRank(){
 }
 function athTop(){
   var c=A.pub;if(!c)return "";
+  if(c.vacaciones==="si")return '<div class="mibox vacc"><b class="big">¡Felices vacaciones!</b><span>'+esc(vacMsg(c))+'</span></div>';
   var cat=A.info.cat||"",hs=(c.horarios||{})[cat]||{},now=new Date(),dk=DKEY[now.getDay()];
   var h='<div class="mibox"><span class="lab">'+(cat?esc(catName(cat,c)):'Hoy')+'</span><b class="big">'+(hs[dk]?'Entrenás '+esc(hs[dk]):'Hoy no entrenás')+'</b>';
   var prox=null;Object.keys(c.eventos||{}).sort().some(function(f){
