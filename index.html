@@ -3419,7 +3419,7 @@ function vacAthHtml(c){
        (t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+
        ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>':'')+'</div></div>';
   }
-  h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
+  if(A.info&&A.info.fdc&&A.info.fdc.t)h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
   return h+'</div>';
 }
 function athTop(){
