@@ -3346,7 +3346,12 @@ function taListHtml(){
   var ls=TA.list.filter(function(t){return (t.jug||[]).some(function(j){return L.G.de(j)===TA.lcat;});})
     .sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.creada||0)-(b.creada||0);});
   ls.forEach(function(t){
-    var js=(t.jug||[]).filter(function(j){return L.G.de(j)===TA.lcat;}).sort(function(a,b){return String(a.nombre||"").localeCompare(String(b.nombre||""),"es");}),
+    var js=(t.jug||[]).filter(function(j){return L.G.de(j)===TA.lcat;}).sort(function(a,b){
+      /* primero las que ya la hicieron (en el orden en que la hicieron), después el resto por nombre */
+      var ea=TA.est[t.id+"|"+a.email],eb=TA.est[t.id+"|"+b.email],ha=!!(ea&&ea.hecha),hb=!!(eb&&eb.hecha);
+      if(ha!==hb)return ha?-1:1;
+      if(ha){var da=ea.hechaEl||"",db2=eb.hechaEl||"";if(da!==db2)return da<db2?-1:1;}
+      return String(a.nombre||"").localeCompare(String(b.nombre||""),"es");}),
         hechas=js.filter(function(j){var e=TA.est[t.id+"|"+j.email];return e&&e.hecha;}).length,fut=(t.fecha||"")>hoy;
     var otros=(t.jug||[]).length-js.length;
     h+='<details class="tacard" data-tid="'+esc(t.id)+'"'+(TA.open[t.id]?' open':'')+'><summary><b>'+esc(t.titulo||"Tarea")+'</b><span class="small muted">'+esc(cap(largo(dLoc(t.fecha))))+(fut?' · todavía no llegó':' · '+hechas+' de '+js.length+' la hicieron')+'</span></summary>'+
