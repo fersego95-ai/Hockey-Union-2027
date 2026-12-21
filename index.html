@@ -315,6 +315,21 @@ button.b:disabled{opacity:.4;cursor:default}
 .tanota{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .arow .st.taok{color:#1E9E5A;font-weight:700}
 .tath{border-left:5px solid var(--accent)}
+details.tath{padding:0;gap:0}
+.tc2{display:none}details.tath[open] .tc1{display:none}details.tath[open] .tc2{display:inline}
+.tasum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;cursor:pointer;min-height:56px}
+.tasum::-webkit-details-marker{display:none}
+.tasumt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tasumt b{font-size:1.08rem}
+.tachip{flex:none;font-size:.85rem;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--accent);color:var(--accent-fg);transition:transform 160ms var(--ease-out,ease)}
+.tasum:active .tachip{transform:scale(.96)}
+.tachip.ok{background:var(--t4);color:#fff}
+details.tath[open] .tachip{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+details.tath[open] .tachip.ok{color:var(--t4);box-shadow:inset 0 0 0 1.5px var(--t4)}
+.tabody2{display:flex;flex-direction:column;gap:10px;padding:0 16px 16px}
+details.tath[open] .tabody2{animation:taopen 200ms var(--ease-out,ease)}
+@keyframes taopen{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){details.tath[open] .tabody2{animation:none}}
 .tanotaath{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;padding:10px 12px;margin:0}
 @media (max-width:560px){.tarow{grid-template-columns:1fr}}
 .charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
@@ -2358,10 +2373,12 @@ function athChatHtml(){
     '<div class="chquick">'+q.map(function(t){return '<button type="button" data-chq="'+esc(t)+'">'+esc(t)+'</button>';}).join("")+'</div>'+
     '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" id="ch-send">Enviar</button></div></div>';
 }
+$("#ath").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.taopen){A.taOpen=A.taOpen||{};A.taOpen[d.dataset.taopen]=d.open;}},true);
 $("#ath").addEventListener("click",function(e){
   var vs=e.target.closest("[data-vacseg]");
   if(vs){A.vacSel=+vs.dataset.vacseg;var tp=$("#ath-top");if(tp){tp.innerHTML=athTop();var d=tp.querySelector(".vacdet");if(d)d.classList.add("vacin");var nb=tp.querySelector('[data-vacseg="'+A.vacSel+'"]');if(nb)nb.focus({preventScroll:true});}return;}
   var vg=e.target.closest("[data-vacgo]");
+  if(vg&&vg.dataset.vacgo==="ath-tareas"){A.taOpen=A.taOpen||{};(A.ta||[]).forEach(function(t){if(t.fecha<=A.fecha&&!t.hecha)A.taOpen[t.id]=true;});var tt=$("#ath-tareas");if(tt)tt.innerHTML=athTareasHtml();}
   if(vg){var tg=document.getElementById(vg.dataset.vacgo);if(tg)tg.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}
 });
 $("#ath").addEventListener("click",function(e){
@@ -3644,7 +3661,7 @@ function renderAth(){
   var el=$("#ath");$("#notice").hidden=true;$("#app").hidden=true;el.hidden=false;
   var nombre=String(A.info.apodo||"").trim()||pila(A.info.nombre);
   var hoy=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
-  var h='<div><h2 class="hola">'+(nombre?'Hola, '+esc(nombre):'Wellness de hoy')+'</h2><p class="muted">'+esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))+'</p></div><div id="ath-top">'+athTop()+'</div><div class="editor athbox"><div class="wlh"><h3>Wellness de hoy</h3>'+(A.done?'<span class="small muted">Enviado</span>':'')+'</div>';
+  var h='<div><h2 class="hola">'+(nombre?'Hola, '+esc(nombre):'Wellness de hoy')+'</h2><p class="muted">'+esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))+'</p></div><div id="ath-top">'+athTop()+'</div><div id="ath-tareas" style="display:flex;flex-direction:column;gap:12px">'+athTareasHtml()+'</div><div class="editor athbox"><div class="wlh"><h3>Wellness de hoy</h3>'+(A.done?'<span class="small muted">Enviado</span>':'')+'</div>';
   if(A.done){
     var t=wTotal(A.ans);
     h+='<p style="margin:0;font-weight:700">Ya lo completaste hoy. ¡Gracias!</p><div class="sum">';
@@ -3674,7 +3691,7 @@ function renderAth(){
   var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests"&&A.tab!=="chat")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button><button type="button" role="tab" data-atab="chat" aria-selected="'+(A.tab==="chat")+'">💬 Profe <span class="chb"'+(nCh?'':' hidden')+'>'+nCh+'</span></button></div>';
   if(A.tab==="chat"){el.innerHTML=tabs+athChatHtml();chScroll();if(nCh)db.doc("chats/"+me).set({sinAt:0},{merge:true}).catch(function(){});return;}
   if(A.tab==="tests"){el.innerHTML=tabs+'<div id="ath-tests" style="display:flex;flex-direction:column;gap:14px">'+misTests()+'</div>';return;}
-  el.innerHTML=tabs+pushCard()+'<div id="ath-tareas" style="display:flex;flex-direction:column;gap:12px">'+athTareasHtml()+'</div>'+h+'</div>'+rpeHtml()+gAthHtml()+'<div id="ath-rank" style="display:flex;flex-direction:column;gap:12px">'+athRank()+'</div><div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
+  el.innerHTML=tabs+pushCard()+h+'</div>'+rpeHtml()+gAthHtml()+'<div id="ath-rank" style="display:flex;flex-direction:column;gap:12px">'+athRank()+'</div><div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
 }
 /* ---------- Recordatorio por notificación (jugadora) ---------- */
 function pushIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}
@@ -3913,16 +3930,18 @@ function athTareasHtml(){
   var h='<div><h2>Tarea</h2><p class="muted">Trabajo para hacer por tu cuenta. Cuando lo termines, marcalo y cargá qué tan duro lo sentiste.</p></div>';
   ls.forEach(function(t){
     var f=A.taf[t.id]||{};
-    h+='<div class="editor athbox tath"><h3>'+esc(t.titulo||"Tarea")+'</h3><p class="small muted">'+(t.prog?(t.fecha===A.fecha?'Para hoy, ':'Para el ')+esc(largo(dLoc(t.fecha))):'Del entrenamiento del '+esc(largo(dLoc(t.fecha))))+'</p>'+
+    var cuando=t.prog?(t.fecha===A.fecha?'Para hoy':'Para el '+largo(dLoc(t.fecha))):'Del entrenamiento del '+largo(dLoc(t.fecha));
+    h+='<details class="editor athbox tath" data-taopen="'+esc(t.id)+'"'+(A.taOpen&&A.taOpen[t.id]?' open':'')+'><summary class="tasum"><span class="tasumt"><b>'+esc(t.titulo||"Tarea")+'</b><span class="small muted">'+esc(cuando)+'</span></span>'+
+       '<span class="tachip'+(t.hecha?' ok':'')+'">'+(t.hecha?'Hecha':'<span class="tc1">Ver tarea</span><span class="tc2">Cerrar</span>')+'</span></summary><div class="tabody2">'+
        '<p class="tatxt">'+esc(t.texto||"")+'</p>'+(t.nota?'<p class="tanotaath"><b>Para vos:</b> '+esc(t.nota)+'</p>':'');
-    if(t.hecha){h+='<div class="rlock"><b>✓ ¡La hiciste!</b><span>RPE '+esc(t.rpe)+(t.min?' × '+esc(t.min)+' min':'')+'</span></div></div>';return;}
+    if(t.hecha){h+='<div class="rlock"><b>✓ ¡La hiciste!</b><span>RPE '+esc(t.rpe)+(t.min?' × '+esc(t.min)+' min':'')+'</span></div></div></details>';return;}
     h+='<p class="small muted">¿Qué tan duro lo sentiste? 0 es reposo y 10 el esfuerzo máximo.</p><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
     for(var i=0;i<=10;i++)h+='<button type="button" class="r'+i+'" data-tarpe="'+i+'" data-taid="'+esc(t.id)+'" aria-pressed="'+(f.rpe===i)+'">'+i+'</button>';
     h+='</div><div class="rlab">'+(f.rpe==null?'':f.rpe+': '+RL[f.rpe])+'</div>'+
        '<label class="f" style="max-width:220px"><span>Duración en minutos</span><input type="text" inputmode="numeric" data-tamin="'+esc(t.id)+'" value="'+esc(f.min||"")+'" placeholder="Por ejemplo 30"></label>'+
        '<label class="f"><span>Comentario (opcional)</span><textarea data-tacom="'+esc(t.id)+'" maxlength="500">'+esc(f.com||"")+'</textarea></label>'+
        '<span class="small low" role="alert">'+esc(f.err||"")+'</span>'+
-       '<div><button type="button" class="b pri" data-tadone="'+esc(t.id)+'" style="padding:12px 28px;font-size:1rem">Ya la hice</button></div></div>';
+       '<div><button type="button" class="b pri" data-tadone="'+esc(t.id)+'" style="padding:12px 28px;font-size:1rem">Ya la hice</button></div></div></details>';
   });
   return h;
 }
