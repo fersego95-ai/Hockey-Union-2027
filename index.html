@@ -306,6 +306,10 @@ button.b:disabled{opacity:.4;cursor:default}
 .aschips button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms var(--ease-out,ease)}
 .aschips button:active{transform:scale(.97)}
 .aschips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tavtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--sunk);border:1px solid var(--line)}
+.tavtabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:11px 8px;border-radius:9px;cursor:pointer;transition:background-color 200ms ease,color 200ms ease,transform 160ms var(--ease-out,ease)}
+.tavtabs button:active{transform:scale(.97)}
+.tavtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .tacopia{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:8px;padding:10px 12px}
 .tabody{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
 .tatxt{white-space:pre-line;margin:0}
@@ -3362,8 +3366,12 @@ function diaCortoTa(iso){var d=dLoc(iso);return d.getDate()+"/"+(d.getMonth()+1)
 function taPaintList(){var l=$("#ta-list");if(!l||l.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;l.innerHTML=taListHtml();}
 function renderTarea(){
   var el=$("#sec-tarea"),cats=taCats();
-  var h='<div><h2>Tarea</h2><p class="muted">Mandale un trabajo a las jugadoras que faltaron. Cada una lo ve en su inicio, lo marca como hecho y carga el RPE.</p></div>';
+  var h='<div><h2>Tarea</h2><p class="muted">Trabajo para que las jugadoras hagan por su cuenta: lo ven en su inicio, lo marcan como hecho y cargan el RPE.</p></div>';
   if(!cats.length){el.innerHTML=h+'<p class="muted">Primero agregá una categoría en Ajustes.</p>';return;}
+  /* dos pestañas: Tareas (las enviadas, se abre primero) y Armar tarea */
+  var vis=TA.vista==="armar"?"armar":"tareas";
+  h+='<div class="tavtabs" role="tablist">'+[["tareas","Tareas"],["armar","Armar tarea"]].map(function(v){return '<button type="button" role="tab" data-tavista="'+v[0]+'" aria-selected="'+(vis===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>';
+  if(vis==="tareas"){el.innerHTML=h+'<div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+taListHtml()+'</div>';return;}
   h+='<div class="editor">'+(TA.copyDe!==""&&TA.copyNota!=null?'<div class="tacopia"><p class="small"><b>Copiaste la tarea de '+esc(TA.copyDe)+'.</b> Marcá a quién mandársela (podés cambiar de categoría). Al lado de cada una aparece '+(TA.copyNota?'el ritmo de '+esc(TA.copyDe)+' para que lo cambies':'un espacio para escribirle su ritmo')+'.</p><button type="button" class="b" data-tacopyx="1">Cancelar la copia</button></div>':'')+'<div class="wctl"><label class="f"><span>Categoría</span><select id="ta-cat">'+
      cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===TA.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
      '<label class="f"><span>Entrenamiento que faltaron</span><input type="date" id="ta-date" value="'+esc(TA.date||"")+'"></label></div>';
@@ -3390,7 +3398,6 @@ function renderTarea(){
      '<div><button type="button" class="b pri" id="ta-send"'+(TA.busy?' disabled':'')+'>'+(TA.busy?'Enviando…':'Enviar tarea'+(n?' a '+n+(n===1?' jugadora':' jugadoras'):''))+'</button></div></div>';
   h+='<div class="editor"><h3>Cargar un plan de tareas</h3><p class="small muted">Para dejarles varias tareas de una vez (por ejemplo, el trote de las vacaciones). Subí el archivo del plan: cada tarea le aparece a cada jugadora y le avisa al celular recién el día que le toca.</p>'+
      '<label class="f"><span>Archivo del plan (.json)</span><input type="file" id="ta-plan" accept=".json,application/json"></label>'+taPlanHtml()+'</div>';
-  h+='<div><h2>Tareas enviadas</h2></div><div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+taListHtml()+'</div>';
   el.innerHTML=h;
 }
 function sendTarea(){
@@ -3481,7 +3488,7 @@ function copyTarea(k){
   var tid=k.slice(0,k.indexOf("|")),mail=k.slice(k.indexOf("|")+1);
   var t=(TA.list||[]).filter(function(x){return x.id===tid;})[0];if(!t)return;
   var j=(t.jug||[]).filter(function(x){return x.email===mail;})[0]||{};
-  TA.tit=t.titulo||"";TA.txt=t.texto||"";TA.copyNota=j.nota||"";TA.copyDe=j.nombre||"";TA.msg="";
+  TA.vista="armar";TA.tit=t.titulo||"";TA.txt=t.texto||"";TA.copyNota=j.nota||"";TA.copyDe=j.nombre||"";TA.msg="";
   TA.ok="";
   renderTarea();var f=$("#ta-cat");if(f){f.scrollIntoView({behavior:"smooth",block:"start"});}
 }
@@ -3507,7 +3514,7 @@ $("#sec-tarea").addEventListener("input",function(e){
 });
 $("#sec-tarea").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite)return;
-  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.talcat){TA.lcat=b.dataset.talcat;taPaintList();taFetchEst();}else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.taplango)taPlanCargar();else if(b.dataset.taplanx){TA.plan=null;renderTarea();}else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
+  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.tavista){TA.vista=b.dataset.tavista;renderTarea();if(TA.vista==="tareas")taFetchEst();window.scrollTo(0,0);}else if(b.dataset.talcat){TA.lcat=b.dataset.talcat;taPaintList();taFetchEst();}else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.taplango)taPlanCargar();else if(b.dataset.taplanx){TA.plan=null;renderTarea();}else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
 });
 
 /* deportista: pantalla principal */
