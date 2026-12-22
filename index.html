@@ -1009,6 +1009,72 @@ body.sport.sp-in .home>*:nth-child(n+4),body.sport.sp-in #ath>*:nth-child(n+4){a
   body.sport .tab,body.sport .rtype button{background:rgba(255,255,255,.85)}
   body.sport .tab[aria-pressed="true"],body.sport .rtype button[aria-pressed="true"]{color:#FFFFFF}
 }
+/* ===== Planificación compacta: entra más en pantalla y hay que bajar menos ===== */
+body[data-view="planificacion"] header.top{padding-top:8px;padding-bottom:12px;gap:0}
+body[data-view="planificacion"] header.top .brand{flex-direction:row;gap:12px;margin-top:-6px}
+body[data-view="planificacion"] header.top .brandtxt{gap:1px;text-align:left}
+body[data-view="planificacion"] header.top .crest{height:44px}
+body[data-view="planificacion"] header.top h1{font-size:1.3rem}
+body[data-view="planificacion"] .club-yr{font-size:.85rem;margin:0}
+body[data-view="planificacion"] .wrap,body[data-view="planificacion"] main{gap:14px}
+#view-planificacion .editor>div:has(+.tabs){margin-bottom:-6px}
+#view-planificacion{gap:18px}
+#view-planificacion section{gap:8px}
+#view-planificacion #range{font-size:.85rem;margin-bottom:-10px}
+#view-planificacion h2{font-size:1.15rem}
+#view-planificacion h3{font-size:1.05rem}
+#view-planificacion .muted{line-height:1.35}
+#view-planificacion .editor{padding:12px;gap:10px}
+#view-planificacion .edhead .t{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+#view-planificacion .edfila{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+#view-planificacion .edfila label.f{flex:1 1 280px}
+#view-planificacion button.b{padding:4px 10px;min-height:32px;font-size:.86rem}
+#view-planificacion .tab{padding:4px 10px;font-size:.82rem}
+#view-planificacion .tabs{align-items:center}
+#view-planificacion .loads button{width:34px;height:30px;font-size:1rem}
+#view-planificacion .shead{font-size:.98rem;padding:5px 10px}
+#view-planificacion .smeta{padding:5px 10px;gap:4px 16px;font-size:.84rem}
+#view-planificacion .srow{grid-template-columns:150px minmax(0,1fr)}
+#view-planificacion .slab{padding:7px 9px;font-size:.92rem;gap:4px}
+#view-planificacion .sbody{padding:6px 9px;gap:6px}
+#view-planificacion .sbreak{padding:2px 10px;font-size:.72rem}
+#view-planificacion .sbody.lin{flex-direction:row;align-items:flex-start;gap:12px}
+#view-planificacion .sbody.lin .exlist{flex:1;min-width:0}
+#view-planificacion .sbody.lin .mini input{width:52px}
+#view-planificacion .exlist{gap:4px 12px}
+#view-planificacion .circs{gap:8px 16px}#view-planificacion .circ{gap:4px}
+#view-planificacion textarea{min-height:60px}
+#view-planificacion textarea.exn{min-height:0}
+#view-planificacion label.f{gap:2px}
+#view-planificacion label.f>span,#view-planificacion .lab{font-size:.8rem}
+#view-planificacion .mz{padding:8px;gap:6px}#view-planificacion .mz .mzin{gap:4px 12px}
+#view-planificacion .mzt th,#view-planificacion .mzt td{padding:2px 6px}
+#view-planificacion summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.84rem;padding:3px 0}
+#view-planificacion .piz{gap:6px;margin-top:0}
+#view-planificacion .pzgrid{padding:8px;gap:8px}
+#view-planificacion .pzc{padding:8px;gap:5px}
+#view-planificacion .pzhead b{font-size:1rem}
+#view-planificacion .pztxt{grid-template-columns:1fr 1fr;gap:6px}
+#view-planificacion .pztxt label:last-child{grid-column:1/-1}
+#view-planificacion .pztxt textarea{min-height:0}
+#view-planificacion .cell{height:32px;font-size:.95rem}
+#view-planificacion .grid th.corner,#view-planificacion .grid th.cat{padding:4px 10px;font-size:.82rem}
+#view-planificacion .grid th.ph{padding:4px 6px 3px;font-size:.85rem}
+#view-planificacion .grid th.wk{padding:3px}
+#view-planificacion .phases{gap:10px 20px}#view-planificacion .phase{gap:1px}
+/* letra más chica solo en la compu: en el celular los campos quedan en 16px para que no se agrande la pantalla al escribir */
+@media (min-width:761px){
+  #view-planificacion input,#view-planificacion textarea,#view-planificacion select{font-size:.86rem;padding:4px 8px}
+  #view-planificacion .sbody textarea.exn{padding:5px 8px}
+  #view-planificacion .edfila label.f{flex-direction:row;align-items:center;gap:8px}
+  #view-planificacion .edfila label.f>span{white-space:nowrap}
+  #view-planificacion .pztools{gap:3px}
+  #view-planificacion .pzb{font-size:.74rem;padding:2px 6px;min-height:26px}
+  #view-planificacion .pzcol{width:20px;height:20px}
+}
+@media (max-width:640px){#view-planificacion .srow{grid-template-columns:minmax(0,1fr)}#view-planificacion .slab{padding:4px 9px}#view-planificacion .editor{padding:8px}
+  #view-planificacion .sbody.lin{flex-direction:column;align-items:stretch;gap:6px}
+  body[data-view="planificacion"] header.top .brand{margin-top:4px}}
 </style>
 
 <script>
@@ -1437,7 +1503,7 @@ function exList(x,b,dis,one){
   return h+'</div>';
 }
 function mini(x,f,label,dis){return '<label class="mini">'+label+' <input type="text" id="x-'+x.id+'-'+f+'" data-sf="'+f+'" value="'+esc(x[f]||"")+'"'+dis+'></label>';}
-function srow(lab,body){return '<div class="srow"><div class="slab">'+lab+'</div><div class="sbody">'+body+'</div></div>';}
+function srow(lab,body,cls){return '<div class="srow"><div class="slab">'+lab+'</div><div class="sbody'+(cls?' '+cls:'')+'">'+body+'</div></div>';}
 /* Metabólico por VIFT: copia de la hoja de Buchheit (30-15 IFT, trad. D. Peso) */
 var MZPRE=[
  ["Central",180,86,"","",0,"–","5 a 6","3'","85–88% en línea recta, carrera continua"],
@@ -1487,10 +1553,13 @@ function mzTabla(x,cid){
   return h+'</tbody></table></div><p class="small muted">Como en la hoja de Buchheit: cada cambio de dirección descuenta 0,7 s de carrera. Un tramo es un largo de '+(d?num(d):"la distancia")+' m.</p>';
 }
 function mzRef(){
-  var h='<details><summary class="small">Tabla de prescripción por VIFT (Buchheit)</summary><div class="mzwrap"><table class="mzt"><thead><tr><th>Adaptación más…</th><th>Carrera</th><th>% VIFT</th><th>Recuperación</th><th>Intensidad recup.</th><th>Modalidad</th><th>Duración máx. por serie</th><th>Series</th><th>Pausa entre series</th></tr></thead><tbody>';
+  var h='<details data-plo="ref"'+(PLO.ref?' open':'')+'><summary class="small">Tabla de prescripción por VIFT (Buchheit)</summary><div class="mzwrap"><table class="mzt"><thead><tr><th>Adaptación más…</th><th>Carrera</th><th>% VIFT</th><th>Recuperación</th><th>Intensidad recup.</th><th>Modalidad</th><th>Duración máx. por serie</th><th>Series</th><th>Pausa entre series</th></tr></thead><tbody>';
   MZPRE.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+(r[1]>=60?(r[1]/60)+"'":r[1]+'"')+'</td><td>'+(r[2]==="sprint"?"Sprint":(r[9]?"85–88%":r[2]+"%"))+'</td><td>'+(r[3]!==""?r[3]+'"':"–")+'</td><td>'+(r[4]===""?"–":r[4]==="pasiva"?"Pasiva":r[4]+"%")+'</td><td>'+(r[10]||r[9]&&r[2]==="sprint"?esc(r[9]):(r[5]?"Ida y vuelta en "+r[5]+" m":"En línea recta"))+'</td><td>'+r[6]+'</td><td>'+r[7]+'</td><td>'+r[8]+'</td></tr>';});
   return h+'</tbody></table></div><p class="small muted">Como la VIFT es más alta que la velocidad aeróbica máxima, los % son más bajos que los que se usan con la VAM. Buchheit M. J Strength Cond Res 22(2):365-374, 2008.</p></details>';
 }
+/* Partes plegables de la planificación: quedan como las dejaste aunque se vuelva a dibujar la pantalla */
+var PLO={};
+$("#sec-editor").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.plo&&d.isConnected)PLO[d.dataset.plo]=d.open;},true);
 function mzHtml(x,dis){
   var id=esc(x.id),pre=x.mzPre!=null&&x.mzPre!==""?+x.mzPre:-1;
   var h='<div class="mz"><b>Intermitente por VIFT</b><label class="f"><span>Ejercicio de la tabla</span><select id="x-'+id+'-mzPre" data-mzpre="1"'+dis+'><option value="">A mano</option>';
@@ -1499,7 +1568,7 @@ function mzHtml(x,dis){
   if(pre>=0&&MZPRE[pre][2]==="sprint")h+='<p class="small">'+esc(MZPRE[pre][9])+', 17" de pausa pasiva.</p>';
   h+='<div class="mzin">'+mini(x,"mzT","Carrera (s)",dis)+mini(x,"mzP","% VIFT",dis)+mini(x,"mzD","Ida y vuelta (m, 0 = recta)",dis)+mini(x,"mzRT","Recup. (s)",dis)+mini(x,"mzRI","Recup. % VIFT (vacío = pasiva)",dis)+'</div>';
   h+='<div class="mzin">'+mini(x,"mzDur","Duración por serie",dis)+mini(x,"mzS","Series",dis)+mini(x,"mzRS","Pausa entre series",dis)+'</div>';
-  h+='<div data-mztab>'+mzTabla(x)+'</div>'+mzRef()+'</div>';
+  h+='<details data-plo="mz"'+(PLO.mz?' open':'')+'><summary>Metros de cada jugadora</summary><div data-mztab>'+mzTabla(x)+'</div></details>'+mzRef()+'</div>';
   return h;
 }
 /* Pizarra de hockey: 4 canchas por sesión para los técnicos */
@@ -1532,13 +1601,13 @@ function pzCanchas(k,dis){
       PZEQ.forEach(function(c,j){h+='<button type="button" class="pzcol" data-eq="'+c[0]+'" aria-pressed="'+(j===0)+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'"></button>';});
       h+='</span><span class="small muted">Tamaño (jugadoras, conos, tapitas, bochas):</span><span class="pzcols" role="group" aria-label="Tamaño">';
       PZSZ.forEach(function(z,j){h+='<button type="button" class="pzb" data-sz="'+z[0]+'" aria-pressed="'+(j===0)+'">'+z[1]+'</button>';});
-      h+='</span></div><span class="small muted">Flecha curva: dibujala con el dedo y queda como curva prolija. Curvar flecha: tocá una flecha ya puesta y arrastrá para doblarla. Cambiar tamaño: elegí el tamaño y tocá la jugadora o el cono que querés cambiar. Jugada animada: armá el paso 1, tocá «+ Paso» (copia jugadoras, conos y bocha), mové la bocha y las jugadoras a donde quedan después del pase, y repetí; «Ver jugada» lo reproduce. Mover: arrastrá cualquier cosa ya puesta. Quitar: tocá lo que querés sacar. Arco y arquito: tocá para ponerlo y, sin soltar, arrastrá hacia donde querés que mire. La tapita toma el color del trazo.</span>';
+      h+='</span></div><details data-plo="pz'+i+'"'+(PLO["pz"+i]?' open':'')+'><summary>Cómo se usa</summary><span class="small muted">Flecha curva: dibujala con el dedo y queda como curva prolija. Curvar flecha: tocá una flecha ya puesta y arrastrá para doblarla. Cambiar tamaño: elegí el tamaño y tocá la jugadora o el cono que querés cambiar. Jugada animada: armá el paso 1, tocá «+ Paso» (copia jugadoras, conos y bocha), mové la bocha y las jugadoras a donde quedan después del pase, y repetí; «Ver jugada» lo reproduce. Mover: arrastrá cualquier cosa ya puesta. Quitar: tocá lo que querés sacar. Arco y arquito: tocá para ponerlo y, sin soltar, arrastrá hacia donde querés que mire. La tapita toma el color del trazo.</span></details>';
     }
     h+='<canvas class="pzcv" width="'+PZW+'" height="'+PZH+'" role="img" aria-label="Cancha de hockey del ejercicio '+(i+1)+'"></canvas>';
     h+='<div class="pztools pzanim" data-pzanim>'+pzAnimBar(c,0,dis,false)+'</div>';
     h+='<div class="pztxt"><label class="f"><span>Objetivo</span><textarea id="'+id+'-obj" data-pzf="obj" rows="2"'+dis+'>'+esc(c.obj||"")+'</textarea></label>'+
        '<label class="f"><span>Materiales</span><textarea id="'+id+'-mat" data-pzf="mat" rows="2" placeholder="Conos, bochas, petos, arcos…"'+dis+'>'+esc(c.mat||"")+'</textarea></label>'+
-       '<label class="f"><span>Ejercicio</span><textarea id="'+id+'-ej" data-pzf="ej" rows="4" placeholder="Cómo se juega, reglas, tiempos, rotaciones…"'+dis+'>'+esc(c.ej||"")+'</textarea></label></div></div>';
+       '<label class="f"><span>Ejercicio</span><textarea id="'+id+'-ej" data-pzf="ej" rows="3" placeholder="Cómo se juega, reglas, tiempos, rotaciones…"'+dis+'>'+esc(c.ej||"")+'</textarea></label></div></div>';
   });
   return h;
 }
@@ -1750,8 +1819,8 @@ function sessHtml(x,n,wi,w,dis){
   h+='<div class="smeta"><label class="mini">Fecha <input type="date" id="x-'+id+'-date" data-sf="date" value="'+esc(x.date||"")+'"'+dis+'></label>'+
      '<span>Meso <b>'+(w.pi+1)+'</b></span><span>Micro <b>'+(wi+1)+'</b></span><span>Sesión <b>'+n+'</b></span><span>Período <b>'+esc(w.phase.name||"")+'</b></span></div>';
   h+=srow('Evaluación','<input type="text" id="x-'+id+'-ev" data-sf="ev" value="'+esc(x.ev||"")+'" placeholder="Test o registro del día, si hay" aria-label="Evaluación"'+dis+'>');
-  h+=srow('Movilidad',exList(x,"mov",dis)+'<div>'+mini(x,"movS","Series",dis)+'</div>');
-  h+=srow('Activación',exList(x,"act",dis)+'<div>'+mini(x,"actS","Series",dis)+'</div>');
+  h+=srow('Movilidad',exList(x,"mov",dis)+'<div>'+mini(x,"movS","Series",dis)+'</div>',"lin");
+  h+=srow('Activación',exList(x,"act",dis)+'<div>'+mini(x,"actS","Series",dis)+'</div>',"lin");
   h+=srow('Fuerza<input type="text" id="x-'+id+'-fza" data-sf="fza" value="'+esc(x.fza||"")+'" placeholder="Preventiva, gym, cancha…" aria-label="Tipo de fuerza"'+dis+'>',
     '<div class="circs"><div class="circ"><div class="chead"><b>Circuito 1</b>'+mini(x,"c1S","Vueltas",dis)+'</div>'+exList(x,"c1",dis,true)+'</div>'+
     '<div class="circ"><div class="chead"><b>Circuito 2</b>'+mini(x,"c2S","Vueltas",dis)+'</div>'+exList(x,"c2",dis,true)+'</div></div>');
@@ -1823,10 +1892,10 @@ function renderEditor(){
     cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===cat.id?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select>'+
     '<button type="button" class="b ico" data-act="prev" aria-label="Semana anterior"'+(wi===0?" disabled":"")+'>◀</button>'+
     '<button type="button" class="b ico" data-act="next" aria-label="Semana siguiente"'+(wi===ws.length-1?" disabled":"")+'>▶</button></div></div>';
-  h+='<div class="row"><span class="lab">Carga</span><div class="loads" role="group" aria-label="Carga de la semana">';
+  h+='<div class="edfila"><div class="row"><span class="lab">Carga</span><div class="loads" role="group" aria-label="Carga de la semana">';
   for(var i=1;i<=5;i++)h+='<button type="button" data-load="'+i+'" aria-pressed="'+(l===i)+'" title="'+LOADTXT[i]+'"'+dis+'>'+i+'</button>';
   h+='</div><span class="small muted">'+LOADTXT[l]+'</span></div>';
-  h+='<label class="f"><span>Objetivo de la semana</span><input type="text" id="f-focus" value="'+esc(d.focus||"")+'" placeholder="Qué se busca esta semana"'+dis+'></label>';
+  h+='<label class="f"><span>Objetivo de la semana</span><input type="text" id="f-focus" value="'+esc(d.focus||"")+'" placeholder="Qué se busca esta semana"'+dis+'></label></div>';
   var ss=canWrite?ensureSess(cat.id,w.key,w.start):sessOf(d,w.start);
   var order=ss.map(function(x,i){return {x:x,i:i};}).sort(function(p,q){
     var da=p.x.date||"",dq=q.x.date||"";return da<dq?-1:da>dq?1:p.i-q.i;}).map(function(o){return o.x;});
