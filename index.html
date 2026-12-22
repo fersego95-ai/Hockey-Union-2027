@@ -2863,9 +2863,11 @@ function pila(full){
   var i=1;while(i<w.length-1&&/^(de|del|di|da|dos|la|le|van|von|mc)$/i.test(w[i-1]))i++;
   return w.slice(i).join(" ");
 }
+/* Gimnasio en FdC de la jugadora: su invitación (t) y el link del equipo (e), para que elija su nombre */
+function fdcDe(pl){if(!pl.fdc)return null;var o=clone(pl.fdc),e=S.config&&S.config.fdcEq;if(e)o.e=e;return o;}
 function syncAthlete(id){
   var pl=P[id];if(!pl||!pl.email||!db||!canWrite)return;
-  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",apodo:String(pl.apodo||"").trim(),club:(S.config&&S.config.club)||"",cat:pl.cat||"",fdc:pl.fdc||null,
+  db.doc("atletas/"+pl.email).set({player:id,nombre:pl.name||"",apodo:String(pl.apodo||"").trim(),club:(S.config&&S.config.club)||"",cat:pl.cat||"",fdc:fdcDe(pl),
     evals:sortedEvals(pl).map(function(e){return {date:e.date||"",vals:e.vals||{}};})}).catch(function(){});
 }
 function syncPub(){
@@ -4071,7 +4073,17 @@ function fdcStaffHtml(){
     h+='<span class="small">'+(falta?'Revisando quién ya activó su cuenta…':ok+' de '+ids.length+' jugadoras ya activaron su cuenta (cada una lo hace desde su pantalla en esta app).')+'</span>';
     if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
   }
+  if(canWrite){var eq=(S.config||{}).fdcEq||"";
+    h+='<label class="small" for="fdc-eq"><b>Link del equipo</b></label><input id="fdc-eq" type="url" autocomplete="off" placeholder="Pegá acá el link del equipo" value="'+(eq?esc(FDC_URL+"#/equipo/"+eq):'')+'">'+
+      '<span class="small muted" id="fdc-eq-msg">'+(eq?'Listo: al tocar «Activar mi gimnasio», cada jugadora elige su nombre de la lista.':'Copialo en Fuerza de Calidad, en Alumnos → Invitar con un link. Con el link cargado, cada jugadora elige su nombre de la lista.')+'</span>';}
   return h+'</div>';
+}
+function fdcEqGuardar(v){
+  v=String(v||"").trim();var m=v.match(/#\/equipo\/([A-Za-z0-9_-]+)/),b=$("#fdc-eq-msg");
+  if(v&&!m){if(b)b.textContent="Ese no es el link del equipo. Copialo en Fuerza de Calidad, en Alumnos → Invitar con un link.";return;}
+  S.config.fdcEq=m?m[1]:"";dirty("config");
+  Object.keys(P).forEach(function(id){if(P[id].email&&P[id].fdc)syncAthlete(id);});
+  var x=$("#fdc-box");if(x)x.outerHTML=fdcStaffHtml();
 }
 /* El gimnasio se maneja todo en Fuerza de Calidad: acá solo queda el acceso para asignar rutinas
    y ver quién activó su cuenta. Lo cargado antes en plan/gym queda guardado, sin usarse. */
@@ -4378,6 +4390,7 @@ $("#sec-gym").addEventListener("input",function(e){
   var s=ex.s[p.si];if(s&&t.dataset.gsf){s[t.dataset.gsf]=t.value;gSave();}
 });
 $("#sec-gym").addEventListener("change",function(e){
+  if(e.target.id==="fdc-eq"){fdcEqGuardar(e.target.value);return;}
   var t=e.target;
   if(t.id==="gy-fcat"){GY.fcat=t.value;renderGymList();return;}
   if(t.id==="gy-cat"||t.id==="gy-cat2"){GY.cat=t.value;GY.sel=null;GY.apick={};renderGym();loadGymWeek(true);return;}
@@ -4400,7 +4413,7 @@ function loadAthGym(){
 }
 /* Gimnasio en Fuerza de Calidad: Plantel Superior y Sub 19 hacen el gimnasio en la app de FdC */
 var FDC_URL="https://nicodim23-ui.github.io/fuerza-de-calidad/",FDCst={};
-function fdcInv(t){return FDC_URL+"#/invitacion/"+encodeURIComponent(t);}
+function fdcInv(t,e){return e?FDC_URL+"#/equipo/"+encodeURIComponent(e)+"/"+encodeURIComponent(t):FDC_URL+"#/invitacion/"+encodeURIComponent(t);}
 /* La invitación de FdC se puede leer sin cuenta sabiendo el código: así sabemos si ya la activó */
 function fdcEstado(t,cb){
   if(!t)return cb(null);if(FDCst[t]!=null)return cb(FDCst[t]);
@@ -4411,8 +4424,8 @@ function fdcAthHtml(f){
   var st=FDCst[f.t];
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Tu rutina de gimnasio está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos de cada serie.</p></div><div class="hoybox" style="gap:10px">';
   if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
-  else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
-    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t)+'" target="_blank" rel="noopener">Activar mi gimnasio</a><a class="b" style="text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Ya la activé: abrir</a></div>';
+  else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(f.e?'elegí tu nombre, ':'')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
+    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t,f.e)+'" target="_blank" rel="noopener">Activar mi gimnasio</a><a class="b" style="text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Ya la activé: abrir</a></div>';
   return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
 }
 function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner();}
