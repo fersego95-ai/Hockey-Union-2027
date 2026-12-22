@@ -931,6 +931,84 @@ body.sport.sp-in .home>*:nth-child(n+4),body.sport.sp-in #ath>*:nth-child(n+4){a
 @keyframes spup{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 @media (max-width:480px){body.sport header.top .crest{height:78px}body.sport .sesl span{font-size:1.45rem}body.sport .hwbig b{font-size:3.6rem}}
 @media (prefers-reduced-motion:reduce){body.sport.sp-in .home>*,body.sport.sp-in .top2>.hcard,body.sport.sp-in #ath>*{animation:none}body.sport .sesl em::before,body.sport .rk li.p1 .rkn{animation:none}}
+/* ===== Versión clara de la estética deportiva: aparece sola cuando el celular está en modo claro.
+   Mismos efectos, mismas medidas; acá solo cambian los colores. La oscura de arriba no se toca. ===== */
+@media (prefers-color-scheme: light){
+  body.sport{
+    --bg:#EDF2FB; --surface:#FFFFFF; --sunk:#E1E9F6; --fg:#14213D; --muted:#51607E; --line:rgba(22,51,110,.14);
+    --accent:#1F4FC4; --accent2:#E2401F; --accent-fg:#FFFFFF; --warn:#B8321A;
+    --sp-glass:linear-gradient(180deg,rgba(255,255,255,.9),rgba(240,245,255,.55));
+    --sp-edge:rgba(22,51,110,.16); --sp-blue:#2F62E0; --sp-red:#E8432A;
+    color-scheme:light;
+    background:radial-gradient(90% 55% at 50% -8%,rgba(91,140,255,.38) 0%,rgba(237,242,251,0) 62%),
+               radial-gradient(45% 30% at 100% 0%,rgba(255,90,60,.20) 0%,rgba(237,242,251,0) 70%),#EDF2FB fixed!important;
+  }
+  body.sport::before{opacity:1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 914 550' fill='none' stroke='%2316336E' stroke-opacity='.09' stroke-width='2'%3E%3Crect x='1' y='1' width='912' height='548'/%3E%3Cpath d='M457 0V550M229 0V550M685 0V550'/%3E%3Cpath d='M0 128A147 147 0 0 1 147 275A147 147 0 0 1 0 422'/%3E%3Cpath d='M914 128A147 147 0 0 0 767 275A147 147 0 0 0 914 422'/%3E%3C/svg%3E")}
+
+  /* Encabezado */
+  body.sport header.top .crest{filter:drop-shadow(0 0 1px rgba(22,51,110,.35)) drop-shadow(0 0 26px rgba(91,140,255,.45)) drop-shadow(0 12px 18px rgba(22,51,110,.28))}
+  body.sport header.top h1,body.sport[data-view="inicio"] .brandtxt h1{color:#16336E;background-image:linear-gradient(180deg,#0F2350 30%,#2F5CC4 100%)}
+  body.sport .club-yr{color:#A52C14;background:rgba(255,90,60,.12);box-shadow:inset 0 0 0 1px rgba(226,64,31,.45),0 0 22px -6px rgba(255,90,60,.7)}
+  body.sport header.top .pill{background:rgba(255,255,255,.7)}
+  body.sport header.top #logout,body.sport header.top #install,body.sport header.top #modebtn{background:rgba(255,255,255,.8)}
+  body.sport header.top #logout:hover{background:#FFFFFF}
+
+  /* Pestañas */
+  body.sport .nav,body.sport .atabs{background:rgba(237,242,251,.78)}
+  body.sport .nav a[aria-current="page"],body.sport #nav-menu[data-on],body.sport .atabs button[aria-selected="true"]{color:#14213D;text-shadow:0 0 18px rgba(47,98,224,.25)}
+  body.sport .mpop{background:#FFFFFF;box-shadow:0 18px 40px rgba(22,51,110,.22)}
+
+  /* Fecha de hoy */
+  body.sport .home .today .td{color:#0F2350}
+  body.sport .home .today small{color:#1B3F99;background:rgba(47,98,224,.10);box-shadow:inset 0 0 0 1px rgba(47,98,224,.32)}
+
+  /* Tarjetas de vidrio */
+  body.sport .hcard:not(.vacc),body.sport .rk,body.sport .athbox,body.sport #ath .editor,body.sport .sheetwrap{box-shadow:inset 0 1px 0 #FFFFFF,0 24px 48px -28px rgba(22,51,110,.45)}
+  body.sport .hcard:not(.vacc)::before,body.sport .rk::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(47,98,224,.16),transparent 65%)}
+  body.sport .hcardh a{color:#1F4FC4;background:rgba(47,98,224,.10)}
+  body.sport .hcardh a:hover{background:rgba(47,98,224,.18)}
+  body.sport .hcard.vacc .hcardh span,body.sport .hcard.vacc .hcardh a{color:#16336E}
+
+  /* Hoy entrenan */
+  body.sport .sesl b,body.sport .sesl span{color:#14213D}
+  body.sport .sesl li.live span{color:#B8321A}
+  body.sport .sesl li.past{opacity:.6}
+  body.sport .sesl em{color:#A52C14;background:rgba(255,90,60,.16)}
+
+  /* Wellness de hoy */
+  body.sport .hwbig b{color:#16336E;text-shadow:0 0 30px rgba(91,140,255,.45)}
+  body.sport .hwseg i{background:rgba(22,51,110,.13)}
+  body.sport .hwleg i{background:rgba(22,51,110,.2)}
+  body.sport .hwal b{color:#14213D}
+
+  /* Competencias */
+  body.sport .home h2,body.sport #ath h2:not(.hola),body.sport #ath h3{color:#14213D}
+  body.sport .rkt{color:#16336E}
+  body.sport .rkn{background:rgba(22,51,110,.09)}
+  body.sport .rk li.p1 .rkname,body.sport .rk li.p1>b{color:#14213D}
+  body.sport .rk li.me .rkname{color:#1F4FC4}
+
+  /* Calendario */
+  body.sport .cal button{background:rgba(255,255,255,.8)}
+  body.sport .cal button:hover{background:#FFFFFF}
+  body.sport .cal button.fin{background:rgba(255,255,255,.4)}
+  body.sport .cal button.hoy .n{color:#FFFFFF}
+  body.sport .calhead .mes{color:#14213D}
+
+  /* Controles */
+  body.sport select,body.sport input[type=text],body.sport input[type=number],body.sport input[type=date],body.sport textarea{background:#FFFFFF}
+  body.sport button.b{background:rgba(255,255,255,.85)}
+  body.sport button.b:hover{background:#FFFFFF}
+  body.sport button.b.pri{background:linear-gradient(180deg,#3B6BE8,#1F4FC4);color:#FFFFFF}
+  body.sport .verfoot span{background:rgba(255,255,255,.7)}
+
+  /* Pantalla de la jugadora (la tarjeta azul del club queda azul en las dos versiones) */
+  body.sport #ath .hola{color:#0F2350}
+  body.sport .scale button,body.sport .rscale button{background:#FFFFFF}
+  body.sport .tab,body.sport .rtype button{background:rgba(255,255,255,.85)}
+  body.sport .tab[aria-pressed="true"],body.sport .rtype button[aria-pressed="true"]{color:#FFFFFF}
+}
 </style>
 
 <script>
@@ -4689,11 +4767,11 @@ function start(){
 })();
 /* ===== Estética deportiva: prende body.sport en el Inicio y en la pantalla de la jugadora, con efectos chicos ===== */
 (function(){
-  var RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,was=false,inT=null,meta=document.querySelector('meta[name="theme-color"]'),metaC=meta&&meta.content;
+  var RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,LT=window.matchMedia&&matchMedia("(prefers-color-scheme: light)"),was=false,inT=null,meta=document.querySelector('meta[name="theme-color"]'),metaC=meta&&meta.content;
   function on(){var a=document.getElementById("app"),t=document.getElementById("ath");return !!(t&&!t.hidden)||(document.body.dataset.view==="inicio"&&a&&!a.hidden);}
   function sync(){
     var s=on();document.body.classList.toggle("sport",s);
-    if(meta)meta.content=s?"#060C1B":metaC;
+    if(meta)meta.content=s?(LT&&LT.matches?"#EDF2FB":"#060C1B"):metaC;
     if(s&&!was&&!RM){document.body.classList.add("sp-in");clearTimeout(inT);inT=setTimeout(function(){document.body.classList.remove("sp-in");},1100);}
     was=s;if(s)count();
   }
@@ -4716,6 +4794,8 @@ function start(){
     if(!was)return;var c=e.target.closest&&e.target.closest(".hcard,.rk,#ath-top .mibox");if(!c)return;
     var r=c.getBoundingClientRect();c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px");
   },{passive:true});
+  /* si el celular cambia de claro a oscuro con la app abierta, acompaña la barra de arriba */
+  if(LT&&LT.addEventListener)LT.addEventListener("change",sync);
   sync();
 })();
 </script>
