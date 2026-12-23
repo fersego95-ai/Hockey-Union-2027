@@ -580,6 +580,44 @@ header.top #install{background:#FFFFFF;color:var(--band);border-color:#FFFFFF}
 .rkme{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
 
 /* Wellness y RPE con color */
+/* Tabla del día: entra completa en el ancho, sin desplazar al costado. En el celular cada jugadora es una tarjeta. */
+.wday{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.wday table{width:100%;border-collapse:collapse;font-size:.95rem}
+.wday th,.wday td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.wday thead th{font-size:.82rem;line-height:1.25;vertical-align:bottom}
+.wday tbody tr:last-child>*{border-bottom:0}
+.wday tfoot th,.wday tfoot td{border-top:2px solid var(--line);border-bottom:0}
+.wday tbody th{font-weight:700}
+.wday tr.alrt th{color:var(--warn)}
+@media (min-width:1000px){.wday tbody .wn{white-space:nowrap}}
+.wday .c{text-align:center}
+.wday td.wv{text-align:center;font-weight:700;font-size:1.05rem;color:#1B2433;border-left:2px solid var(--surface)}
+.wday small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
+.wday .low small{color:inherit}
+.wday .tot b{font-size:1.1rem}
+.wday .wnota{overflow-wrap:anywhere}
+.wday .went span{display:block;white-space:nowrap}
+.wday .lbl{display:none}
+.wpend{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.wpend h3{margin:0}
+.wpend ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 16px}
+@media (max-width:980px){
+  .wday{border:0;background:none;overflow:visible}
+  .wday table,.wday tbody,.wday tfoot{display:block}
+  .wday thead{display:none}
+  .wday tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden}
+  .wday tbody th,.wday tbody td,.wday tfoot th,.wday tfoot td{border:0;padding:8px 10px}
+  .wday tr>.wn{grid-column:1/4;order:1;font-size:1.05rem;align-self:center}
+  .wday tr>.tot{grid-column:4/6;order:2;text-align:right}
+  .wday tr>.wv,.wday tr>.wx{order:3;padding:6px 2px;text-align:center}
+  .wday tr>.whr{grid-column:1/-1;order:4;text-align:left}
+  .wday tr>.wnota{grid-column:1/-1;order:5;padding-top:0}
+  .wday tr>.went{grid-column:1/-1;order:6}
+  .wday tr>.vac{display:none}
+  .wday td.wv+td.wv{border-left:2px solid var(--surface)}
+  .wday .wv .lbl,.wday .wx .lbl{display:block;font-size:.72rem;font-weight:600;color:inherit}
+  .wday .whr .lbl,.wday .tot .lbl{display:inline;color:var(--muted);font-weight:500}
+}
 .wsheet td.wv{font-weight:700;text-align:center;color:#1B2433}
 .wv.w1{background:#F8C9C6}.wv.w2{background:#FBD9B5}.wv.w3{background:#FCEBA8}.wv.w4{background:#D2EBB8}.wv.w5{background:#AEDCC0}
 .wsheet tr.alrt th{color:var(--warn)}
@@ -3209,10 +3247,18 @@ function loadWellness(force){
     });
   }))).then(function(res){if(wl.key!==key)return;wl.pres=res[0];wl.rows=res.slice(1);renderWellness();});
 }
-function rpeCell(d){
-  if(!d)return '<td class="r gsep muted">–</td><td class="r muted">–</td><td class="r muted">–</td>';
-  var c=cargaDe(d);
-  return '<td class="r gsep">'+esc(d.rpe)+'</td><td class="r">'+(d.min?esc(d.min):'<span class="muted small">s/min</span>')+'</td><td class="r"><b>'+(c==null?'–':c)+'</b></td>';
+/* Tabla del día: nombres cortos de cada pregunta y el entrenamiento resumido en una sola columna */
+var WCORTO={sueno:"Sueño",fatiga:"Fatiga",dolor:"Dolor",estres:"Estrés",animo:"Ánimo"};
+function wCellL(k,v,tx){v=+v;var l='<span class="lbl">'+WCORTO[k]+'</span>';
+  if(!(v>=1&&v<=5))return '<td class="c wx muted">'+l+'–</td>';
+  return '<td class="wv w'+Math.max(1,Math.min(5,Math.round(v)))+'">'+l+(tx||v)+'</td>';}
+function entCell(r){
+  var h='',n=0,pr=(wl.pres||{})[r.id];
+  [["Gim",r.g],["Hockey",r.h]].forEach(function(x){var d=x[1];if(!d)return;n++;var c=cargaDe(d);
+    h+='<span>'+x[0]+': RPE <b>'+esc(d.rpe)+'</b>'+(d.min?' × '+esc(d.min)+' min':', sin minutos')+(c==null?'':' = <b>'+c+'</b> UA')+'</span>';});
+  if(n===2&&cargaDe(r.g)&&cargaDe(r.h))h+='<span>Total del día: <b>'+(cargaDe(r.g)+cargaDe(r.h))+'</b> UA</span>';
+  if(!n)h=pr==="a"?'<span class="low">Ausente</span>':pr==="j"?'<span class="muted">Avisó que faltaba</span>':'';
+  return '<td class="went'+(h?'':' vac')+'">'+(h||'<span class="muted">–</span>')+'</td>';
 }
 function semanaHtml(){
   var w=wl.wk,hoy=isoToday(),dias=[],prev=[],i;
@@ -3265,7 +3311,7 @@ function renderWellness(){
     var ok=wl.rows.filter(function(r){return r.state==="ok";}).length,conMail=wl.rows.filter(function(r){return r.state!=="nomail";}).length;
     var falt=wl.rows.filter(function(r){return r.state==="pend";}).map(function(r){return (P[r.id]||{}).name||"Sin nombre";});
     h+='<div class="faltan'+(falt.length?'':' ok')+'"><b>'+ok+' de '+conMail+'</b> completaron el wellness del '+esc(fechaCorta(wl.date))+'.'+(conMail<wl.rows.length?' '+(wl.rows.length-conMail)+' no tienen mail cargado.':'')+
-       (falt.length?'<br><b>Faltan:</b> <span id="wl-faltan">'+esc(falt.join(", "))+'</span> <button type="button" class="b" id="wl-copy" style="margin-left:6px">Copiar lista</button>':'')+'</div>';
+       (falt.length?' <b>'+(falt.length===1?'Falta 1':'Faltan '+falt.length)+'</b>: están al final.':'')+'</div>';
     var al=wl.rows.map(function(r){return {r:r,a:wAlerts(r)};}).filter(function(x){return x.a.length;});
     al.sort(function(x,y){return y.a.length-x.a.length;});
     h+='<div class="atn'+(al.length?'':' ok')+'"><h3>'+(al.length?'Para atender hoy ('+al.length+')':'Nadie con alertas hoy')+'</h3>';
@@ -3275,30 +3321,41 @@ function renderWellness(){
     var rows=wl.rows.slice(),rank=function(r){var a=wAlerts(r).length,t=r.state==="ok"?wTotal(r.d):null;return r.state==="ok"?(a?-100+(-a*10)+(t||0)/100:(t==null?0:t/100)):r.state==="pend"?50:60;};
     if(wl.ord!=="az")rows.sort(function(a,b){return rank(a)-rank(b);});
     h+='<div class="wctl" style="align-items:center"><span class="small muted">Ordenar:</span><div class="wmode" role="group" aria-label="Orden"><button type="button" class="b" data-wo="atn" aria-pressed="'+(wl.ord!=="az")+'">Primero las que necesitan atención</button><button type="button" class="b" data-wo="az" aria-pressed="'+(wl.ord==="az")+'">Por nombre</button></div></div>';
-    h+='<div class="sheetwrap"><table class="sheet wsheet"><thead><tr><th scope="col">Jugadora</th>';
-    WQ.forEach(function(q){h+='<th scope="col">'+WICO[q[0]]+' '+q[1]+'</th>';});
-    h+='<th scope="col">Horas de sueño</th><th scope="col">Total<small>de 25</small></th><th scope="col">Su promedio<small>28 días previos</small></th><th scope="col">Comentario</th><th scope="col" class="r gsep">Gim<small>RPE</small></th><th scope="col" class="r">Gim<small>min</small></th><th scope="col" class="r">Gim<small>UA</small></th><th scope="col" class="r gsep">Hockey<small>RPE</small></th><th scope="col" class="r">Hockey<small>min</small></th><th scope="col" class="r">Hockey<small>UA</small></th><th scope="col" class="r gsep">UA<small>del día</small></th></tr></thead><tbody>';
-    rows.forEach(function(r){
-      var pl=P[r.id]||{},na=wAlerts(r).length;
-      h+='<tr'+(na?' class="alrt"':'')+'><th scope="row">'+(na?'<span class="dotal" aria-label="Con alertas"></span>':'')+wlNombreBtn(r,false)+'</th>';
+    /* En la tabla van las que respondieron o cargaron entrenamiento; todas las que no respondieron van en la lista del final */
+    var enTabla=rows.filter(function(r){return r.state==="ok"||r.g||r.h;}),fuera=rows.filter(function(r){return r.state!=="ok";});
+    if(enTabla.length){
+    h+='<div class="wday"><table><thead><tr><th scope="col">Jugadora</th><th scope="col" class="c">Total<small>de 25</small></th>';
+    WQ.forEach(function(q){h+='<th scope="col" class="c" title="'+esc(q[1])+'">'+WCORTO[q[0]]+'</th>';});
+    h+='<th scope="col" class="c">Horas<small>dormidas</small></th><th scope="col">Dolor y comentario</th><th scope="col">Entrenamiento</th></tr></thead><tbody>';
+    enTabla.forEach(function(r){
+      var na=wAlerts(r).length;
+      h+='<tr'+(na?' class="alrt"':'')+'><th scope="row" class="wn">'+(na?'<span class="dotal" role="img" aria-label="Con alertas"></span>':'')+wlNombreBtn(r,false)+'</th>';
       if(r.state==="ok"){
-        var t=wTotal(r.d);WQ.forEach(function(q){h+=wCell(r.d[q[0]]);});
-        h+='<td>'+(r.d.horas!=null?esc(num(r.d.horas)):"–")+'</td><td'+(t!=null&&r.avg!=null&&t<=r.avg-3?' class="low"':'')+'><b>'+(t==null?"–":t)+'</b></td><td>'+(r.avg==null?'<span class="muted">–</span>':num(Math.round(r.avg*10)/10))+'</td><td class="note">'+esc(notaTxt(r.d))+'</td>';
-      }else{
-        h+='<td colspan="'+(WQ.length+4)+'" class="muted">'+(r.state==="nomail"?"Sin mail de ingreso cargado":r.state==="pend"?"Sin responder":"No se pudo leer")+'</td>';
-      }
-      var cd=(cargaDe(r.g)||0)+(cargaDe(r.h)||0);
-      h+=rpeCell(r.g)+rpeCell(r.h)+'<td class="r gsep">'+(cd?'<b>'+cd+'</b>':(wl.pres||{})[r.id]==="a"?'<span class="low">Ausente</span>':(wl.pres||{})[r.id]==="j"?'<span class="muted">Avisó</span>':'<span class="muted">–</span>')+'</td>';
-      h+='</tr>';
+        var t=wTotal(r.d),nt=notaTxt(r.d);
+        h+='<td class="c tot'+(t!=null&&r.avg!=null&&t<=r.avg-3?' low':'')+'"><span class="lbl">Total </span><b>'+(t==null?"–":t)+'</b>'+(r.avg==null?'':'<small>promedio '+num(Math.round(r.avg*10)/10)+'</small>')+'</td>';
+        WQ.forEach(function(q){h+=wCellL(q[0],r.d[q[0]]);});
+        var hs=r.d.horas!=null&&r.d.horas!=="";
+        h+='<td class="c whr'+(hs?(+r.d.horas<6?' low':''):' vac')+'"><span class="lbl">Durmió </span>'+(hs?esc(num(r.d.horas))+' h':'–')+'</td><td class="wnota'+(nt?'':' vac')+'">'+esc(nt)+'</td>';
+      }else h+='<td colspan="8" class="muted wnota">'+(r.state==="nomail"?"Sin mail de ingreso cargado":r.state==="pend"?"No respondió el wellness":"No se pudo leer")+'</td>';
+      h+=entCell(r)+'</tr>';
     });
+    h+='</tbody>';
     var okr=wl.rows.filter(function(r){return r.state==="ok";});
     if(okr.length>=2){
-      h+='</tbody><tfoot><tr><th scope="row">Promedio del plantel</th>';
-      WQ.forEach(function(q){var v=okr.reduce(function(a,r){return a+(+r.d[q[0]]||0);},0)/okr.length;h+='<td class="wv w'+Math.max(1,Math.min(5,Math.round(v)))+'">'+num(Math.round(v*10)/10)+'</td>';});
       var tt=okr.map(function(r){return wTotal(r.d);}).filter(function(v){return v!=null;});
-      h+='<td></td><td><b>'+(tt.length?num(Math.round(tt.reduce(function(a,b){return a+b;},0)/tt.length*10)/10):'–')+'</b></td><td colspan="9"></td></tr></tfoot>';
-    }else h+='</tbody>';
-    h+='</table></div><p class="small muted">Wellness: escala de 1 a 5, donde 5 es lo mejor. Colores: rojo 1, naranja 2, amarillo 3, verde claro 4, verde 5. El total aparece en rojo cuando está 3 puntos o más por debajo del promedio de esa jugadora en los 28 días previos (hace falta que tenga al menos 3 respuestas). UA (unidades arbitrarias) = RPE (0 a 10) × minutos del entrenamiento.</p>';
+      h+='<tfoot><tr><th scope="row" class="wn">Promedio del plantel</th><td class="c tot"><span class="lbl">Total </span><b>'+(tt.length?num(Math.round(tt.reduce(function(a,b){return a+b;},0)/tt.length*10)/10):'–')+'</b></td>';
+      WQ.forEach(function(q){var v=okr.reduce(function(a,r){return a+(+r.d[q[0]]||0);},0)/okr.length;h+=wCellL(q[0],v,num(Math.round(v*10)/10));});
+      h+='<td colspan="3" class="vac"></td></tr></tfoot>';
+    }
+    h+='</table></div>';
+    }
+    if(fuera.length){
+      var grupo=function(st,tit,extra){var g=fuera.filter(function(r){return r.state===st;});if(!g.length)return '';
+        return '<div class="wpend"><h3>'+tit+' ('+g.length+')</h3><ul>'+g.map(function(r){var pr=(wl.pres||{})[r.id];
+          return '<li>'+wlNombreBtn(r,false)+(pr==="a"?' <span class="low small">Ausente</span>':pr==="j"?' <span class="muted small">Avisó</span>':'')+'</li>';}).join("")+'</ul>'+(extra||'')+'</div>';};
+      h+=grupo("pend","Sin responder",'<div><button type="button" class="b" id="wl-copy">Copiar lista</button><span id="wl-faltan" hidden>'+esc(falt.join(", "))+'</span></div>')+grupo("nomail","Sin mail cargado")+grupo("err","No se pudieron leer");
+    }
+    h+='<p class="small muted">Cada respuesta va de 1 a 5 y 5 siempre es lo mejor (en dolor, fatiga y estrés, 5 es nada). El total va en rojo cuando está 3 puntos o más por debajo del promedio de esa jugadora en los 28 días previos (con al menos 3 respuestas). UA = RPE × minutos.</p>';
     el.innerHTML=h;
   }
   if(keep){var n=document.getElementById(keep);if(n)n.focus();}
