@@ -3019,7 +3019,7 @@ function syncAthlete(id){
 }
 function syncPub(){
   var c=S.config;if(!c||!db||!canWrite)return;
-  db.doc("plan/publico").set(clone({titulo:c.titulo||"",cats:c.cats||[],horarios:c.horarios||{},eventos:c.eventos||{},tests:c.tests||[],vapid:String(c.vapid||"").trim(),vacaciones:c.vacaciones||"no",vacMsg:String(c.vacMsg||"")})).catch(function(){});
+  db.doc("plan/publico").set(clone({titulo:c.titulo||"",cats:c.cats||[],horarios:c.horarios||{},eventos:c.eventos||{},tests:c.tests||[],vapid:String(c.vapid||"").trim(),vacaciones:c.vacaciones||"no",vacMsg:String(c.vacMsg||""),fdcEq:c.fdcEq||""})).catch(function(){});
   syncReg();
 }
 function codigoDe(c){return String((c||{}).codigo||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);}
@@ -4568,9 +4568,12 @@ function fdcEstado(t,cb){
     .then(function(r){return r.ok?r.json():null;}).then(function(j){var e=j&&j.fields&&j.fields.estado&&j.fields.estado.stringValue||"";FDCst[t]=e;cb(e);},function(){cb(null);});
 }
 function fdcAthHtml(f){
+  /* siempre por el link del equipo: si en Fuerza de Calidad el registro está en pausa, ven «Próximamente» y no se pueden registrar */
+  var eqp=f.e||(A.pub&&A.pub.fdcEq)||"";if(eqp&&!f.e){f=Object.assign({},f,{e:eqp});}
   var st=FDCst[f.t];
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Tu rutina de gimnasio está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos de cada serie.</p></div><div class="hoybox" style="gap:10px">';
   if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
+  else if(!f.e)h+='<b>Próximamente</b><span class="small">Tu gimnasio va a estar en Fuerza de Calidad. Todavía no hace falta que hagas nada: el profe te avisa cuando puedas activar tu cuenta.</span>';
   else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(f.e?'elegí tu nombre, ':'')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
     '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t,f.e)+'" target="_blank" rel="noopener">Activar mi gimnasio</a><a class="b" style="text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Ya la activé: abrir</a></div>';
   return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
