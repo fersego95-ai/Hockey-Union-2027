@@ -4575,7 +4575,7 @@ function fdcAthHtml(f){
   if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
   else if(!f.e)h+='<b>Próximamente</b><span class="small">Tu gimnasio va a estar en Fuerza de Calidad. Todavía no hace falta que hagas nada: el profe te avisa cuando puedas activar tu cuenta.</span>';
   else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(f.e?'elegí tu nombre, ':'')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
-    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t,f.e)+'" target="_blank" rel="noopener">Activar mi gimnasio</a><a class="b" style="text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Ya la activé: abrir</a></div>';
+    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t,f.e)+'" target="_blank" rel="noopener">Activar mi gimnasio</a></div>';
   return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
 }
 function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner();}
