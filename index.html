@@ -37,6 +37,14 @@
   @keyframes spFade{to{opacity:1}}
 }
 .copyr{margin:18px 0 8px;text-align:center;font-size:.8rem;line-height:1.4;color:var(--muted)}
+.mudanza[hidden]{display:none}
+.mudanza{display:flex;flex-direction:column;gap:8px;margin:14px 0;padding:16px;border-radius:16px;background:linear-gradient(135deg,#C9330A,#1A3D8F);color:#fff}
+.mudanza>b{font-family:var(--display);font-size:1.35rem;line-height:1.1}
+.mudanza p{margin:0;color:#fff}.mudanza .mudurl{font-weight:700;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.mudb{display:flex;gap:8px;flex-wrap:wrap}
+.mudanza .mudb .b{background:rgba(0,0,0,.25);color:#fff;border:1px solid rgba(255,255,255,.6);text-decoration:none;box-shadow:none}
+.mudanza .mudb .b.pri{background:#fff;color:#16336E;border-color:#fff}
+.mudanza .mudb a.b{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:10px;font-weight:600;font-size:.95rem;line-height:1.2}
 </style>
 <title>Planificación Hockey Unión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -1215,6 +1223,27 @@ var FIREBASE_CONFIG = {
       </div>
     </div>
   </header>
+  <!-- Aviso de mudanza: aparece solo en la dirección vieja (GitHub) -->
+  <section class="mudanza" id="mudanza" hidden>
+    <b>La app se mudó</b>
+    <p>Esta versión va a dejar de usarse. Entrá a la dirección nueva con <strong>el mismo mail y la misma contraseña</strong>: está todo guardado.</p>
+    <p class="mudurl">hockeyunioncasildense.web.app</p>
+    <div class="mudb"><a class="b pri" href="https://hockeyunioncasildense.web.app/" target="_blank" rel="noopener">Ir a la nueva</a><button type="button" class="b" id="mudcopy">Copiar el link</button></div>
+    <p class="small" id="mudtip"></p>
+  </section>
+  <script>
+  (function(){
+    if(!/\.github\.io$/.test(location.hostname)&&!/[?&]mudanza=1/.test(location.search))return;
+    var m=document.getElementById("mudanza"),u="https://hockeyunioncasildense.web.app",b=document.getElementById("mudcopy");m.hidden=false;
+    var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+    document.getElementById("mudtip").textContent=ios?"Para instalarla: abrí el link en Safari, tocá Compartir y «Agregar a inicio». Después borrá este ícono.":"Para instalarla: abrí el link en Chrome, tocá los tres puntitos e «Instalar app». Después borrá este ícono.";
+    b.addEventListener("click",function(){
+      var ok=function(){b.textContent="Link copiado";setTimeout(function(){b.textContent="Copiar el link";},2000);};
+      var no=function(){b.textContent="Copialo de acá arriba";};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,no);else no();
+    });
+  })();
+  </script>
   <!-- Animación de apertura: se resalta el escudo y se inflan las 7 estrellas. Se toca para saltear. -->
   <div id="splash" aria-hidden="true"><div class="spw">
     <div class="spc"><img alt="" id="spimg"></div>
