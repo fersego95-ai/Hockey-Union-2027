@@ -3,7 +3,8 @@
 // Lo corre GitHub Actions cada 5 minutos (GitHub a veces lo demora unos minutos más).
 const admin = require("firebase-admin");
 
-const URL_APP = "https://fersego95-ai.github.io/Hockey-Union-2027/";
+// "./" abre la app en la misma dirección donde cada una la tiene instalada (la de Firebase o la de GitHub)
+const URL_APP = "./";
 
 async function mandar(db, pushDoc, data) {
   const tokens = (pushDoc.data().tokens || []).filter(Boolean);

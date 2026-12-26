@@ -3,7 +3,8 @@
 // Lo corre el mismo workflow que los avisos de mensajes (cada pocos minutos).
 const admin = require("firebase-admin");
 
-const URL_APP = "https://fersego95-ai.github.io/Hockey-Union-2027/";
+// "./" abre la app en la misma dirección donde cada una la tiene instalada (la de Firebase o la de GitHub)
+const URL_APP = "./";
 const corto = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 
 async function mandar(pushDoc, data) {

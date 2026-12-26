@@ -24,12 +24,13 @@ jobs:
         with:
           node-version: 22
       - name: Juntar los archivos de la app
-        run: mkdir _web && cp index.html sw.js manifest.json *.png _web/
+        run: mkdir _web && cp index.html sw.js manifest.json *.png _web/ && mkdir _redir && echo "Hockey Union" > _redir/404.html
       - name: Publicar
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: |
           printf '%s' "$FIREBASE_SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@14 hosting:sites:get hockeyunioncasildense --project hockey-union-2027 --non-interactive >/dev/null 2>&1 || npx --yes firebase-tools@14 hosting:sites:create hockeyunioncasildense --project hockey-union-2027 --non-interactive || { grep -i "error\|permission\|already\|40[0-9]" firebase-debug.log | tail -8 | cut -c1-400; rm -f "$RUNNER_TEMP/sa.json"; exit 1; }
           npx --yes firebase-tools@14 deploy --only hosting --project hockey-union-2027 --non-interactive || { r=$?; tail -40 firebase-debug.log | grep -i "error\|permission\|403\|404" | cut -c1-400; rm -f "$RUNNER_TEMP/sa.json"; exit $r; }
           rm -f "$RUNNER_TEMP/sa.json"

@@ -4,7 +4,8 @@
 // cada pocos minutos), así que solo envía entre las 8:00 y las 12:59 de Argentina y una sola vez por día.
 const admin = require("firebase-admin");
 
-const URL_APP = "https://fersego95-ai.github.io/Hockey-Union-2027/";
+// "./" abre la app en la misma dirección donde cada una la tiene instalada (la de Firebase o la de GitHub)
+const URL_APP = "./";
 
 async function main() {
   if (!process.env.FIREBASE_SA) {
