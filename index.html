@@ -4924,7 +4924,8 @@ $("#notice").addEventListener("click",function(e){
   if(e.target.id!=="lg-reset")return;
   var mail=$("#lg-mail").value.trim(),err=$("#lg-err");
   if(!mail){err.textContent="Escribí tu mail arriba y volvé a tocar acá.";return;}
-  auth.sendPasswordResetEmail(mail).then(function(){err.textContent="Si ese mail tiene usuario, te llega un enlace para cambiar la contraseña.";},
+  try{auth.languageCode="es";}catch(x){}
+  auth.sendPasswordResetEmail(mail).then(function(){err.textContent="Si "+mail+" es el mail con el que te registraste, en unos minutos te llega un enlace para cambiar la contraseña. Fijate también en Spam o Correo no deseado. Si no llega, revisá que el mail esté bien escrito o que no te hayas registrado con otro.";},
     function(x){err.textContent=AUTHMSG[x&&x.code]||"No se pudo enviar el mail.";});
 });
 $("#logout").addEventListener("click",function(){auth.signOut().then(function(){location.reload();});});
