@@ -23,6 +23,8 @@
 .spc::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:160% 0;
   -webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;animation:spShine 900ms cubic-bezier(.77,0,.175,1) 420ms both}
+.spt{margin-top:8px;font-family:var(--display);font-size:2.3rem;line-height:1.1;font-weight:700;color:#fff;white-space:nowrap;text-shadow:0 0 18px rgba(140,180,255,.45);animation:spText 480ms cubic-bezier(.23,1,.32,1) 1640ms both}
+@keyframes spText{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes spCrest{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
 @keyframes spGlow{0%{filter:drop-shadow(0 0 0 rgba(140,180,255,0))}45%{filter:drop-shadow(0 0 26px rgba(140,180,255,.75)) drop-shadow(0 0 2px #fff)}100%{filter:drop-shadow(0 0 14px rgba(140,180,255,.45)) drop-shadow(0 0 1px #fff)}}
 @keyframes spShine{from{background-position:160% 0}to{background-position:-60% 0}}
@@ -30,6 +32,7 @@
 @media (prefers-reduced-motion:reduce){
   .spc,.spc img,.spc::after{animation:none}.spc::after{display:none}
   .spst{animation:spFade 300ms ease forwards;transform:none}
+  .spt{animation:spFade 300ms ease 300ms both;opacity:0}
   @keyframes spFade{to{opacity:1}}
 }
 </style>
@@ -1214,6 +1217,7 @@ var FIREBASE_CONFIG = {
   <div id="splash" aria-hidden="true"><div class="spw">
     <div class="spc"><img alt="" id="spimg"></div>
     <svg class="spstars" viewBox="0 0 300 100" aria-hidden="true"></svg>
+    <div class="spt">Hockey Union</div>
   </div></div>
   <script>
   (function(){
@@ -1226,7 +1230,7 @@ var FIREBASE_CONFIG = {
     sp.querySelector(".spstars").innerHTML=g;
     var fin=function(){if(sp.classList.contains("out"))return;sp.classList.add("out");setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},450);};
     sp.addEventListener("click",fin);
-    setTimeout(fin,matchMedia("(prefers-reduced-motion: reduce)").matches?900:2150);
+    setTimeout(fin,matchMedia("(prefers-reduced-motion: reduce)").matches?1300:2900);
   })();
   </script>
   <div class="clubstripe" aria-hidden="true"></div>
