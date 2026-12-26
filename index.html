@@ -10,7 +10,29 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hockey Unión">
-<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}/* ===== Animación de apertura ===== */
+#splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(120% 70% at 50% 40%,#1D3266 0%,#0B1530 45%,#050A16 100%);transition:opacity 420ms ease,visibility 0s linear 420ms}
+#splash.out{opacity:0;visibility:hidden}
+.spw{display:flex;flex-direction:column;align-items:center;gap:4px;transform:translateY(-2vh)}
+.spstars{width:280px;height:auto;overflow:visible;margin-top:-6px}
+.spst{fill:#F6C343;stroke:#FFE7A0;stroke-width:.8;transform-box:fill-box;transform-origin:center;opacity:0;transform:scale(.3);
+  animation:spStar 560ms cubic-bezier(.34,1.56,.64,1) forwards;filter:drop-shadow(0 0 4px rgba(246,195,67,.55))}
+.spc{position:relative;width:132px;animation:spCrest 720ms cubic-bezier(.23,1,.32,1) both}
+.spc img{display:block;width:100%;height:auto;animation:spGlow 1500ms ease 250ms both}
+.spc::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:160% 0;
+  -webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat;animation:spShine 900ms cubic-bezier(.77,0,.175,1) 420ms both}
+@keyframes spCrest{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes spGlow{0%{filter:drop-shadow(0 0 0 rgba(140,180,255,0))}45%{filter:drop-shadow(0 0 26px rgba(140,180,255,.75)) drop-shadow(0 0 2px #fff)}100%{filter:drop-shadow(0 0 14px rgba(140,180,255,.45)) drop-shadow(0 0 1px #fff)}}
+@keyframes spShine{from{background-position:160% 0}to{background-position:-60% 0}}
+@keyframes spStar{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.22)}100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .spc,.spc img,.spc::after{animation:none}.spc::after{display:none}
+  .spst{animation:spFade 300ms ease forwards;transform:none}
+  @keyframes spFade{to{opacity:1}}
+}
+</style>
 <title>Planificación Hockey Unión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
@@ -1188,6 +1210,25 @@ var FIREBASE_CONFIG = {
       </div>
     </div>
   </header>
+  <!-- Animación de apertura: se resalta el escudo y se inflan las 7 estrellas. Se toca para saltear. -->
+  <div id="splash" aria-hidden="true"><div class="spw">
+    <div class="spc"><img alt="" id="spimg"></div>
+    <svg class="spstars" viewBox="0 0 300 100" aria-hidden="true"></svg>
+  </div></div>
+  <script>
+  (function(){
+    var sp=document.getElementById("splash"),cr=document.querySelector("header.top .crest");if(!sp)return;
+    if(cr){document.getElementById("spimg").src=cr.src;sp.querySelector(".spc").style.setProperty("--m",'url("'+cr.src+'")');}
+    /* 7 estrellas en arco debajo del escudo: se inflan de afuera hacia adentro y la última, la del medio, es la más grande */
+    var P="M0,-12 L3.5,-4.2 L11.4,-3.7 L5.4,1.6 L7.1,9.7 L0,5.4 L-7.1,9.7 L-5.4,1.6 L-11.4,-3.7 L-3.5,-4.2Z",g="";
+    for(var i=0;i<7;i++){var a=Math.PI*(0.15+0.7*i/6),x=150-Math.cos(a)*138,y=18+Math.sin(a)*56,d=Math.abs(i-3),s=[2,1.25,1.08,1][d];
+      g+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s+')"><path class="spst" style="animation-delay:'+(760+(3-d)*130+(d===0?120:0))+'ms" d="'+P+'"/></g>';}
+    sp.querySelector(".spstars").innerHTML=g;
+    var fin=function(){if(sp.classList.contains("out"))return;sp.classList.add("out");setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},450);};
+    sp.addEventListener("click",fin);
+    setTimeout(fin,matchMedia("(prefers-reduced-motion: reduce)").matches?900:2150);
+  })();
+  </script>
   <div class="clubstripe" aria-hidden="true"></div>
 
   <section id="installhelp" class="installhelp" hidden aria-labelledby="ih-t"></section>
