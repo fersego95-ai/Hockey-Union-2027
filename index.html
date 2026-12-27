@@ -45,12 +45,16 @@ html.mudada,html.mudada body{overflow:hidden}
 .mudin h2{margin:0;color:#fff;font-family:var(--display);font-size:2.1rem;line-height:1.05}
 .mudin p{margin:0;color:#DCE6F8;font-size:1.05rem;line-height:1.45}.mudin strong{color:#fff}
 .mudin .mudurl{color:#fff;font-weight:700;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.mudmail[hidden]{display:none}.mudmail{box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;border:2px solid #F6C343;background:rgba(246,195,67,.12);color:#DCE6F8;font-size:.95rem;line-height:1.4}
+.mudmail b{color:#fff;font-size:1.15rem;overflow-wrap:anywhere}
 .mudgo,.mudcp{box-sizing:border-box;width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-family:inherit;font-weight:700;font-size:1.08rem;line-height:1.2;text-decoration:none;cursor:pointer;transition:transform 160ms ease-out}
 .mudgo{background:#D63A0A;color:#fff;border:0}.mudcp{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5)}
 .mudgo:active,.mudcp:active{transform:scale(.97)}.mudgo:focus-visible,.mudcp:focus-visible{outline:3px solid #F6C343;outline-offset:2px}
 .mudst{width:100%;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px}
 .mudst b{color:#fff}.mudst ol{margin:8px 0 0;padding-left:22px;color:#DCE6F8;line-height:1.6}
 .regya{border-left:5px solid var(--warn);gap:8px}.regya>span{line-height:1.45}
+.vsf{border:2px solid var(--warn);border-radius:12px;padding:4px 14px 14px;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.vsf p{margin:0}.vsfr{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}.vsfr>b{overflow-wrap:anywhere}.vsfr select{width:100%}
 </style>
 <title>Planificación Hockey Unión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -1235,6 +1239,7 @@ var FIREBASE_CONFIG = {
       <img alt="" id="mudimg">
       <h2 id="mudtit">¡Nos mudamos!</h2>
       <p>La app tiene dirección nueva. Entrá con <strong>tu mismo mail y contraseña</strong>: no perdiste nada, está todo guardado.</p>
+      <div class="mudmail" id="mudmail" hidden><span>Tu mail para entrar es</span><b id="mudmailt"></b><span>Si no te acordás la contraseña, en la nueva tocá «Olvidé mi contraseña».</span></div>
       <p class="mudurl">hockeyunioncasildense.web.app</p>
       <a class="mudgo" id="mudgo" href="https://hockeyunioncasildense.web.app/" target="_blank" rel="noopener">Ir a la app nueva</a>
       <button type="button" class="mudcp" id="mudcopy">Copiar el link</button>
@@ -1251,6 +1256,15 @@ var FIREBASE_CONFIG = {
     (ios?["Copiá el link y abrilo en Safari.","Tocá Compartir y «Agregar a inicio».","Borrá este ícono viejo.","Abrí la nueva y activá las notificaciones."]
         :["Abrí el link en Chrome.","Tocá los tres puntitos y «Instalar app».","Borrá este ícono viejo.","Abrí la nueva y activá las notificaciones."])
       .forEach(function(t){var li=document.createElement("li");li.textContent=t;document.getElementById("mudtip").appendChild(li);});
+    /* si en la app vieja quedó la sesión abierta, le mostramos con qué mail está registrada y lo llevamos escrito a la nueva */
+    try{
+      firebase.initializeApp(FIREBASE_CONFIG);
+      firebase.auth().onAuthStateChanged(function(x){
+        if(!x||!x.email)return;
+        document.getElementById("mudmailt").textContent=x.email;document.getElementById("mudmail").hidden=false;
+        document.getElementById("mudgo").href=u+"/#mail="+encodeURIComponent(x.email);
+      });
+    }catch(e){}
     /* al pasarse, se apagan los avisos de la app vieja para que no lleguen repetidos */
     var baja=function(){try{navigator.serviceWorker.getRegistration().then(function(r){return r&&r.pushManager&&r.pushManager.getSubscription();}).then(function(x){if(x)return x.unsubscribe();}).catch(function(){});}catch(e){}};
     document.getElementById("mudgo").addEventListener("click",baja);
@@ -2130,7 +2144,34 @@ function visLoad(){
   db.collection("visitas").onSnapshot(function(q){VISERR=false;VIS={};q.docs.forEach(function(d){VIS[d.id]=d.data();});visPaint();},function(){VISERR=true;visPaint();});
   setInterval(visPaint,30000);
 }
-function visPaint(){var el=$("#vis-box");if(el)el.innerHTML=visInner();}
+function visPaint(force){var el=$("#vis-box");if(!el)return;var x=document.activeElement;if(force!==true&&x&&x.tagName==="SELECT"&&el.contains(x))return;el.innerHTML=visInner();}
+/* Cuentas que entraron con un mail que no está en ninguna ficha: se unen a la jugadora y se le pasa el historial */
+var VSF={sel:{},busy:"",msg:""};
+function visSinFicha(rows){
+  var ls=rows.filter(function(r){return r.sf;});if(!ls.length&&!VSF.msg)return "";
+  var ids=Object.keys(P).sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});
+  var h='<div class="vsf"><h4>Entraron con un mail sin ficha'+(ls.length?' ('+ls.length+')':'')+'</h4>'+(VSF.msg?'<p class="small" role="status"><b>'+esc(VSF.msg)+'</b></p>':'');
+  if(ls.length)h+='<p class="small muted">A estas cuentas la app les pide el código. Elegí quién es y tocá Unir: entra con ese mail y conserva todo. Antes confirmá con ella que el mail sea suyo, porque quien tenga ese mail va a ver sus datos.</p>';
+  ls.forEach(function(r){
+    var sel=VSF.sel[r.m];
+    if(sel==null){var k=taNorm(r.m.split("@")[0]).replace(/[^a-z]/g,""),c=ids.filter(function(id){return taNorm(P[id].name).split(" ").some(function(w,i){return i===0&&w.length>=5&&k.indexOf(w)>=0;});});sel=c.length===1?c[0]:"";}
+    VSF.sel[r.m]=sel;var pl=P[sel];
+    h+='<div class="vsfr"><b>'+esc(r.m)+'</b><span class="small muted">'+esc(r.cu)+'</span><label class="f"><span>¿Quién es?</span><select data-vsfsel="'+esc(r.m)+'"><option value="">Elegí la jugadora</option>'+
+      ids.map(function(id){return '<option value="'+esc(id)+'"'+(id===sel?' selected':'')+'>'+esc(P[id].name||"")+'</option>';}).join("")+'</select></label>'+
+      (pl?'<span class="small">'+(pl.email?'Hoy su ficha tiene '+esc(pl.email)+'. Se cambia por el de arriba.':'Su ficha no tiene mail cargado.')+'</span>':'')+
+      '<div><button type="button" class="b pri" data-vsf="'+esc(r.m)+'"'+(pl&&!VSF.busy?'':' disabled')+'>'+(VSF.busy===r.m?'Uniendo…':'Unir')+'</button></div></div>';
+  });
+  return h+'</div>';
+}
+function visUnir(m){
+  var id=VSF.sel[m],pl=P[id];if(!pl||VSF.busy)return;var old=pl.email||"";VSF.busy=m;VSF.msg="";visPaint(true);
+  (old&&old!==m?moverCuenta(old,m):Promise.resolve()).then(function(){
+    pl.email=m;dirty("pl:"+id);syncAthlete(id);if(old&&old!==m)db.doc("atletas/"+old).delete().catch(function(){});
+    VSF.busy="";VSF.msg="Listo: "+(pl.name||"")+" ya puede entrar con "+m+".";visPaint(true);
+  },function(){VSF.busy="";VSF.msg="No se pudo unir y no cambié nada. Revisá tu conexión y probá de nuevo.";visPaint(true);});
+}
+$("#sec-settings").addEventListener("change",function(e){if(!e.target.dataset.vsfsel)return;VSF.sel[e.target.dataset.vsfsel]=e.target.value;VSF.msg="";e.target.blur();visPaint(true);});
+$("#sec-settings").addEventListener("click",function(e){var b=e.target.closest("[data-vsf]");if(b)visUnir(b.dataset.vsf);});
 function visInner(){
   if(VISERR)return '<p class="small low">Todavía no se puede leer quién entra: falta pegar las reglas nuevas en Firebase.</p>';
   if(!VIS)return "";
@@ -2142,7 +2183,7 @@ function visInner(){
     var v=VIS[m]||{},t=v.ult&&v.ult.toMillis?v.ult.toMillis():0,pl=byMail[m],st=STAFF&&STAFF[m];
     var nom=pl?(pl.name||m):(st?(st.nombre||m):m),sub=pl?(catN[pl.cat]||""):(st?"Profe":(v.rol==="profe"?"Profe":""));
     var dias=Object.keys(v.dias||{}).filter(function(k){return k>=d7&&k<=hoy;}).length;
-    return {m:m,nom:nom,sub:sub,t:t,dias:dias,on:t&&now-t<150000};
+    return {m:m,nom:nom,sub:sub,t:t,dias:dias,on:t&&now-t<150000,sf:!pl&&!st&&v.rol==="jugadora"&&m!==me};
   }).sort(function(a,b){return b.t-a.t;});
   var cuando=function(r){
     if(!r.t)return "Sin dato";if(r.on)return "En línea ahora";
@@ -2155,6 +2196,7 @@ function visInner(){
   var on=rows.filter(function(r){return r.on;}),hoyN=rows.filter(function(r){return r.t&&r.t>=Date.parse(hoy+"T00:00:00");}).length;
   var nunca=Object.keys(byMail).filter(function(m){return !VIS[m];}).map(function(m){return byMail[m].name||m;}).sort();
   var h='<p class="small"><b>'+on.length+'</b> en línea ahora, <b>'+hoyN+'</b> entraron hoy.</p>';
+  rows.forEach(function(r){r.cu=cuando(r);});h+=visSinFicha(rows);
   if(on.length)h+='<h4>En línea ahora</h4><div class="alist">'+on.map(fila).join("")+'</div>';
   var resto=rows.filter(function(r){return !r.on;});
   if(resto.length)h+='<h4>Última vez que entraron</h4><div class="alist">'+resto.map(fila).join("")+'</div>';
@@ -4940,6 +4982,7 @@ function showLogin(){
     '<button type="submit" class="b pri" id="lg-go">'+(signup?"Crear cuenta":"Ingresar")+'</button>'+
     '<button type="button" class="linkbtn" id="lg-mode">'+(signup?"Ya tengo cuenta: ingresar":"Es mi primera vez: crear mi cuenta")+'</button>'+
     (signup?'':'<button type="button" class="linkbtn" id="lg-reset">Olvidé mi contraseña</button>')+'</form>');
+  var hm=/[#&]mail=([^&]+)/.exec(location.hash);if(hm){try{$("#lg-mail").value=decodeURIComponent(hm[1]);}catch(x){}}
 }
 $("#notice").addEventListener("submit",function(e){
   if(e.target.id!=="login")return;
