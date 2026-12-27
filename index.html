@@ -4894,12 +4894,19 @@ var AUTHMSG={"auth/invalid-credential":"Mail o contraseña incorrectos.","auth/w
   "auth/invalid-email":"Ese mail no es válido.","auth/too-many-requests":"Demasiados intentos. Probá de nuevo en unos minutos.","auth/network-request-failed":"No hay conexión a internet.",
   "auth/user-disabled":"Ese usuario está deshabilitado.","auth/email-already-in-use":"Ese mail ya tiene cuenta. Ingresá con tu contraseña.",
   "auth/weak-password":"La contraseña tiene que tener al menos 6 caracteres.","auth/missing-password":"Escribí una contraseña."};
+/* mensaje de error del ingreso: dice qué hacer y, si es algo raro, muestra el código para poder resolverlo */
+function authTxt(x,def){
+  var c=String(x&&x.code||""),m=String(x&&x.message||"");
+  if(/invalid-(login-)?credential|wrong-password|user-not-found/i.test(c))return "Mail o contraseña incorrectos. Fijate que sea el mismo mail con el que te registraste, sin espacios. Si no te acordás la contraseña, tocá «Olvidé mi contraseña». Si nunca creaste tu cuenta, tocá «Es mi primera vez».";
+  if(/referer|referrer|api-key|app-not-authorized|unauthorized-domain|unauthorized-continue/i.test(c+" "+m))return "La app no está autorizada para ingresar desde esta dirección. No es tu mail ni tu contraseña: mandale una captura de esto a Fer. (Código 1: clave restringida)";
+  return AUTHMSG[c]||def+(c?" Si sigue, mandá una captura. ("+c.replace("auth/","").slice(0,60)+")":"");
+}
 function showLogin(){
   $("#logout").hidden=true;$("#status").textContent="Sin iniciar sesión";
   showNotice('<h3>'+(signup?"Crear mi cuenta":"Ingresar")+'</h3>'+
     (signup?'<p class="muted small">Usá el mismo mail que le pasaste a tu preparador físico y elegí una contraseña de al menos 6 caracteres.</p>':'')+
     '<form class="login" id="login" novalidate>'+
-    '<label class="f"><span>Mail</span><input type="email" id="lg-mail" autocomplete="username" required></label>'+
+    '<label class="f"><span>Mail</span><input type="email" id="lg-mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>'+
     '<label class="f"><span>Contraseña</span><input type="password" id="lg-pass" autocomplete="'+(signup?"new-password":"current-password")+'" required></label>'+
     '<span class="err" id="lg-err" role="alert"></span>'+
     '<button type="submit" class="b pri" id="lg-go">'+(signup?"Crear cuenta":"Ingresar")+'</button>'+
@@ -4909,12 +4916,12 @@ function showLogin(){
 $("#notice").addEventListener("submit",function(e){
   if(e.target.id!=="login")return;
   e.preventDefault();
-  var mail=$("#lg-mail").value.trim(),pass=$("#lg-pass").value,err=$("#lg-err"),go=$("#lg-go"),txt=go.textContent;
+  var mail=$("#lg-mail").value.replace(/\s+/g,"").toLowerCase(),pass=$("#lg-pass").value,err=$("#lg-err"),go=$("#lg-go"),txt=go.textContent;
   if(!mail||!pass){err.textContent="Completá mail y contraseña.";return;}
   err.textContent="";go.disabled=true;go.textContent=signup?"Creando…":"Ingresando…";
   (signup?auth.createUserWithEmailAndPassword(mail,pass):auth.signInWithEmailAndPassword(mail,pass)).catch(function(x){
     go.disabled=false;go.textContent=txt;
-    err.textContent=AUTHMSG[x&&x.code]||(signup?"No se pudo crear la cuenta. Probá de nuevo.":"No se pudo ingresar. Probá de nuevo.");
+    err.textContent=authTxt(x,signup?"No se pudo crear la cuenta. Probá de nuevo.":"No se pudo ingresar. Probá de nuevo.");
   });
 });
 $("#notice").addEventListener("click",function(e){
@@ -4926,7 +4933,7 @@ $("#notice").addEventListener("click",function(e){
   if(!mail){err.textContent="Escribí tu mail arriba y volvé a tocar acá.";return;}
   try{auth.languageCode="es";}catch(x){}
   auth.sendPasswordResetEmail(mail).then(function(){err.textContent="Si "+mail+" es el mail con el que te registraste, en unos minutos te llega un enlace para cambiar la contraseña. Fijate también en Spam o Correo no deseado. Si no llega, revisá que el mail esté bien escrito o que no te hayas registrado con otro.";},
-    function(x){err.textContent=AUTHMSG[x&&x.code]||"No se pudo enviar el mail.";});
+    function(x){err.textContent=authTxt(x,"No se pudo enviar el mail.");});
 });
 $("#logout").addEventListener("click",function(){auth.signOut().then(function(){location.reload();});});
 
