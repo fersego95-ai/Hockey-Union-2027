@@ -50,6 +50,7 @@ html.mudada,html.mudada body{overflow:hidden}
 .mudgo:active,.mudcp:active{transform:scale(.97)}.mudgo:focus-visible,.mudcp:focus-visible{outline:3px solid #F6C343;outline-offset:2px}
 .mudst{width:100%;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px}
 .mudst b{color:#fff}.mudst ol{margin:8px 0 0;padding-left:22px;color:#DCE6F8;line-height:1.6}
+.regya{border-left:5px solid var(--warn);gap:8px}.regya>span{line-height:1.45}
 </style>
 <title>Planificación Hockey Unión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -3016,11 +3017,17 @@ $("#sec-roster").addEventListener("change",function(e){
   if(v===old)return;
   if(v&&!/^[^\s\/@]+@[^\s\/@]+\.[^\s\/@]+$/.test(v)){mailMsg="Ese mail no es válido.";$("#pl-mail-msg").textContent=mailMsg;return;}
   if(v&&Object.keys(P).some(function(id){return id!==selP&&P[id].email===v;})){mailMsg="Ese mail ya está cargado en otra jugadora.";$("#pl-mail-msg").textContent=mailMsg;return;}
-  if(old)db.doc("atletas/"+old).delete().catch(function(){});
-  pl.email=v;dirty("pl:"+selP);
-  if(v){syncAthlete(selP);loadHist(v,true);mailMsg="Listo. Ya puede entrar a la app con ese mail.";}
-  else mailMsg="Sin mail no puede completar el wellness.";
-  renderRoster();
+  var pid=selP,fin=function(){
+    if(!P[pid])return;P[pid].email=v;dirty("pl:"+pid);
+    if(v){syncAthlete(pid);loadHist(v,true);mailMsg="Listo. Ya puede entrar a la app con ese mail."+(old?" Conserva su wellness, RPE, tareas y mensajes.":"");}
+    else mailMsg="Sin mail no puede completar el wellness.";
+    if(old)db.doc("atletas/"+old).delete().catch(function(){});
+    renderRoster();
+  };
+  if(old&&v){
+    e.target.disabled=true;$("#pl-mail-msg").textContent="Pasando su historial al mail nuevo…";
+    moverCuenta(old,v).then(fin,function(){mailMsg="No se pudo pasar el historial, así que no cambié nada. Revisá tu conexión y probá de nuevo.";renderRoster();});
+  }else fin();
 });
 $("#sec-roster").addEventListener("keydown",function(e){
   if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.new){e.preventDefault();addPlayer(e.target.dataset.new);}
@@ -3210,6 +3217,24 @@ function syncReg(){
     regCode=code;if(!code)return;
     db.doc("registro/"+code).set({cats:clone(c.cats||[]),jugadoras:Object.keys(P).filter(function(id){return !P[id].email;}).map(function(id){return {id:id,nombre:P[id].name||"",cat:P[id].cat||""};})}).catch(function(){});
   },800);
+}
+/* Pasa todo lo de una jugadora de un mail a otro: wellness, RPE, tareas, gimnasio y mensajes. Lo viejo no se borra, queda de respaldo */
+function moverCuenta(de,a){
+  var ops=[],lee=function(ruta){return db.collection(ruta).get().then(function(q){return q.docs;});};
+  return Promise.all(["wellness","rpe","tareas","gym"].map(function(c){
+    return lee("atletas/"+de+"/"+c).then(function(ds){ds.forEach(function(d){ops.push([db.doc("atletas/"+a+"/"+c+"/"+d.id),d.data(),"set"]);});});
+  }).concat([
+    lee("chats/"+de+"/msgs").then(function(ds){ds.forEach(function(d){ops.push([db.doc("chats/"+a+"/msgs/"+d.id),d.data(),"set"]);});}),
+    db.doc("chats/"+de).get().then(function(d){if(d.exists)ops.push([db.doc("chats/"+a),d.data(),"set"]);}),
+    lee("tareas").then(function(ds){ds.forEach(function(d){
+      var j=d.data().jug||[];if(!j.some(function(x){return x.email===de;}))return;
+      ops.push([db.doc("tareas/"+d.id),{jug:j.map(function(x){return x.email===de?Object.assign({},x,{email:a}):x;})},"update"]);
+    });})
+  ])).then(function(){
+    var p=Promise.resolve();
+    for(var i=0;i<ops.length;i+=400)(function(g){p=p.then(function(){var b=db.batch();g.forEach(function(o){b[o[2]](o[0],o[1]);});return b.commit();});})(ops.slice(i,i+400));
+    return p;
+  }).then(function(){return ops.length;});
 }
 function reclamos(q){
   if(!canWrite)return;
@@ -3971,7 +3996,9 @@ function athEvo(){
 var RG={code:"",data:null,cat:"",pid:"",msg:""};
 function regStart(){$("#notice").hidden=true;$("#app").hidden=true;$("#ath").hidden=true;$("#reg").hidden=false;regRender();}
 function regRender(){
-  var el=$("#reg"),h='<div><h2>Registrate</h2><p class="muted">Entraste con <b>'+esc(me)+'</b>. Falta un paso para que quedes en tu plantel.</p></div><div class="editor athbox">';
+  var el=$("#reg"),h='<div><h2>Registrate</h2><p class="muted">Entraste con <b>'+esc(me)+'</b>. Falta un paso para que quedes en tu plantel.</p></div>'+
+    '<div class="editor athbox regya"><b>¿Ya usabas la app?</b><span>Entonces tu ficha está con otro mail: <b>'+esc(me)+'</b> no tiene ninguna. No te registres de nuevo. Salí y entrá con el mail que usabas antes. Si no sabés cuál era, mandale una captura de esta pantalla a tu preparador físico.</span><div><button type="button" class="b" id="rg-otro">Entrar con otro mail</button></div></div>'+
+    '<div class="editor athbox"><b>Es mi primera vez</b>';
   if(!RG.data){
     h+='<label class="f"><span>Código del club</span><input type="text" id="rg-code" maxlength="12" autocapitalize="characters" autocomplete="off" value="'+esc(RG.code)+'" placeholder="Te lo pasa tu preparador físico"></label>'+
        '<span class="small low" id="rg-err" role="alert">'+esc(RG.msg)+'</span><div><button type="button" class="b pri" id="rg-go" style="padding:12px 28px;font-size:1rem">Continuar</button></div>';
@@ -3981,7 +4008,7 @@ function regRender(){
     h+='<label class="f"><span>Tu categoría</span><select id="rg-cat"><option value="">Elegí tu categoría</option>'+cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===RG.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>';
     if(RG.cat)h+='<label class="f"><span>Tu nombre</span><select id="rg-pid"><option value="">Elegí tu nombre</option>'+js.map(function(j){return '<option value="'+esc(j.id)+'"'+(j.id===RG.pid?" selected":"")+'>'+esc(j.nombre)+'</option>';}).join("")+'</select></label>';
     h+='<span class="small low" id="rg-err" role="alert">'+esc(RG.msg)+'</span><div><button type="button" class="b pri" id="rg-ok" style="padding:12px 28px;font-size:1rem"'+(RG.pid?'':' disabled')+'>Soy yo</button></div>'+
-       '<p class="small muted">¿No aparece tu nombre? Avisale a tu preparador físico: puede que todavía no te haya cargado o que alguien ya lo haya elegido. Si sos profe, pedile que agregue tu mail en el cuerpo técnico y volvé a entrar.</p>';
+       '<p class="small muted">¿No aparece tu nombre? Seguramente ya estás registrada con otro mail. Mandale una captura de esta pantalla a tu preparador físico y te lo cambia sin que pierdas nada. Si sos profe, pedile que agregue tu mail en el cuerpo técnico y volvé a entrar.</p>';
   }
   el.innerHTML=h+'</div>';
 }
@@ -3993,6 +4020,7 @@ $("#reg").addEventListener("change",function(e){
 $("#reg").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="rg-code")$("#rg-go").click();});
 $("#reg").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
+  if(b.id==="rg-otro"){auth.signOut().then(function(){location.reload();});return;}
   if(b.id==="rg-go"){
     var code=codigoDe({codigo:RG.code});if(!code){RG.msg="Escribí el código del club.";regRender();return;}
     b.disabled=true;
