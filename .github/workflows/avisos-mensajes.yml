@@ -18,7 +18,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-save --no-audit --no-fund firebase-admin@12
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      # Versiones fijas (scripts/package-lock.json) y hasta 4 intentos: una falla de npm no corta los avisos
+      - name: Instalar librerías
+        run: |
+          for i in 1 2 3 4; do
+            npm ci --prefix scripts --prefer-offline --no-audit --no-fund && exit 0
+            echo "Falló la instalación (intento $i)"; sleep $((i*10))
+          done
+          exit 1
       # Notificación «Nueva tarea» cuando el PF carga una tarea
       - run: node scripts/avisos-tareas.js
         env:
