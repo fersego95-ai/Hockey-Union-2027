@@ -351,7 +351,7 @@ button.b:disabled{opacity:.4;cursor:default}
 .aschips button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms var(--ease-out,ease)}
 .aschips button:active{transform:scale(.97)}
 .aschips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.tavtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--sunk);border:1px solid var(--line)}
+.tavtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sunk);border:1px solid var(--line)}
 .tavtabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:11px 8px;border-radius:9px;cursor:pointer;transition:background-color 200ms ease,color 200ms ease,transform 160ms var(--ease-out,ease)}
 .tavtabs button:active{transform:scale(.97)}
 .tavtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -362,6 +362,12 @@ button.b:disabled{opacity:.4;cursor:default}
 .tachk input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .tarow{grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr)}
 .tanota{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.tapbar{display:flex;flex-wrap:wrap;gap:8px}
+.tapl td small{display:block;color:var(--muted);font-weight:500}
+.tapl thead th small{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.tapl th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);max-width:150px;white-space:normal;font-weight:600}
+.tapl .tahe b{color:#1E9E5A}.tapl .tadup b{color:#D9730D}
+.talock{padding:12px 14px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);font-size:.92rem}
 .arow .st.taok{color:#1E9E5A;font-weight:700}
 .tath{border-left:5px solid var(--accent)}
 details.tath{padding:0;gap:0}
@@ -3822,7 +3828,7 @@ function loadTarea(force){
 }
 function taLoadList(){
   db.collection("tareas").orderBy("creada","desc").limit(80).get().then(function(sn){
-    TA.list=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;});renderTarea();taFetchEst();
+    TA.leido={};TA.list=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x;});renderTarea();taFetchEst();
   },function(){TA.list=[];renderTarea();});
 }
 /* Tareas enviadas, divididas por plantel: cada tarea muestra solo las jugadoras de ese plantel */
@@ -3838,19 +3844,102 @@ function taLSel(){
   if(!gs.some(function(g){return g.id===TA.lcat;}))TA.lcat=gs.length?gs[0].id:null;
   return {G:G,gs:gs,cuenta:cuenta};
 }
+/* Lee las tareas de una jugadora por la API de Firestore, que además trae la hora del servidor en que se guardó cada una.
+   Esa hora no está escrita en ningún dato que muestre la app de las jugadoras: solo se ve en esta pantalla. */
+function taVal(v){return v.integerValue!=null?+v.integerValue:v.doubleValue!=null?+v.doubleValue:v.booleanValue!=null?v.booleanValue:v.stringValue!=null?v.stringValue:null;}
+function taLeerMail(mail){
+  var u="https://firestore.googleapis.com/v1/projects/"+FIREBASE_CONFIG.projectId+"/databases/(default)/documents/atletas/"+encodeURIComponent(mail)+"/tareas?pageSize=300",out={};
+  return auth.currentUser.getIdToken().then(function(tk){
+    var pag=function(t){return fetch(u+(t?"&pageToken="+encodeURIComponent(t):""),{headers:{Authorization:"Bearer "+tk}}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();}).then(function(d){
+      (d.documents||[]).forEach(function(x){
+        var o={},f=x.fields||{};Object.keys(f).forEach(function(k){o[k]=taVal(f[k]);});
+        /* si se creó y se guardó en el mismo instante es una copia (cambio de mail): esa hora no es la de cuando la hizo */
+        if(o.hecha&&x.updateTime!==x.createTime)o._ts=Date.parse(x.updateTime);
+        out[x.name.split("/").pop()]=o;
+      });
+      return d.nextPageToken?pag(d.nextPageToken):out;
+    });};
+    return pag("");
+  }).catch(function(){
+    return db.collection("atletas/"+mail+"/tareas").get().then(function(q){var o={};q.docs.forEach(function(d){o[d.id]=d.data();});return o;});
+  });
+}
 function taFetchEst(){
+  var L=taLSel(),hoy=isoToday(),ms={};TA.leido=TA.leido||{};
+  (TA.list||[]).forEach(function(t){if((t.fecha||"")>hoy)return;(t.jug||[]).forEach(function(j){if(j.email&&L.G.de(j)===TA.lcat&&!TA.leido[j.email])ms[j.email]=1;});});
+  var ks=Object.keys(ms);if(!ks.length)return;
+  Promise.all(ks.map(function(m){
+    TA.leido[m]=true;
+    return taLeerMail(m).then(function(o){(TA.list||[]).forEach(function(t){if((t.jug||[]).some(function(j){return j.email===m;}))TA.est[t.id+"|"+m]=o[t.id]||{borrada:true};});},function(){delete TA.leido[m];TA.estErr=true;});
+  })).then(taPaintList);
+}
+function taRefrescar(){TA.estErr=false;taLoadList();}
+/* Cuándo la marcó: día y hora reales. iso es el día real; aviso, si el celular de la jugadora tenía otro día */
+function taCuando(e){
+  if(!e||!e.hecha)return null;
+  if(!e._ts)return {iso:e.hechaEl||"",dia:e.hechaEl?diaCortoTa(e.hechaEl):"",hora:"",aviso:""};
+  var d=new Date(e._ts),z=function(n){return String(n).padStart(2,"0");},iso=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());
+  return {iso:iso,dia:diaCortoTa(iso),hora:z(d.getHours())+":"+z(d.getMinutes()),aviso:e.hechaEl&&e.hechaEl!==iso?"figura hecha el "+diaCortoTa(e.hechaEl):""};
+}
+function taPlanilla(){
   var L=taLSel(),hoy=isoToday();
-  (TA.list||[]).forEach(function(t){if((t.fecha||"")>hoy)return;(t.jug||[]).forEach(function(j){
+  var ts=(TA.list||[]).filter(function(t){return (t.fecha||"")<=hoy&&(t.jug||[]).some(function(j){return L.G.de(j)===TA.lcat;});})
+    .sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.creada||0)-(b.creada||0);});
+  var js={};
+  ts.forEach(function(t){(t.jug||[]).forEach(function(j){
     if(L.G.de(j)!==TA.lcat)return;
-    var k=t.id+"|"+j.email;if(TA.est[k]!==undefined)return;TA.est[k]=null;
-    db.doc("atletas/"+j.email+"/tareas/"+t.id).get().then(function(r){TA.est[k]=r.exists?r.data():{borrada:true};taPaintList();},function(){});
+    var x=js[j.email]=js[j.email]||{email:j.email,nombre:j.nombre||j.email,cat:j.cat||(P[j.id]&&P[j.id].cat)||"",c:{},n:0,tot:0,dias:{},falta:false};
+    var e=TA.est[t.id+"|"+j.email];x.c[t.id]=e||null;if(!e){x.falta=true;return;}if(e.borrada)return;
+    x.tot++;if(e.hecha){x.n++;var q=taCuando(e);if(q.iso)x.dias[q.iso]=(x.dias[q.iso]||0)+1;}
   });});
+  var ls=Object.keys(js).map(function(k){return js[k];}).sort(function(a,b){return b.n-a.n||String(a.nombre).localeCompare(String(b.nombre),"es");});
+  return {ts:ts,ls:ls,L:L};
+}
+function taChips(L){return '<div class="aschips" role="group" aria-label="Plantel">'+
+  L.gs.map(function(g){return '<button type="button" data-talcat="'+esc(g.id)+'" aria-pressed="'+(g.id===TA.lcat)+'">'+esc(g.name)+' <span class="small">('+L.cuenta[g.id]+')</span></button>';}).join("")+'</div>';}
+function taPlanillaHtml(){
+  if(TA.list==null)return '<p class="muted">Cargando…</p>';
+  if(!TA.list.length)return '<p class="muted">Todavía no mandaste tareas.</p>';
+  var q=taPlanilla(),h=taChips(q.L),rep=false;
+  if(!q.ts.length)return h+'<p class="muted">A este plantel todavía no le llegó ninguna tarea.</p>';
+  var carga=q.ls.some(function(x){return x.falta;});
+  h+='<div class="tapbar"><button type="button" class="b pri" data-tacsv="1"'+(carga?' disabled':'')+'>Descargar para Excel</button><button type="button" class="b" data-taref="1">Actualizar</button></div>';
+  if(TA.estErr)h+='<p class="small low" role="alert">No se pudieron leer los datos de algunas jugadoras. Tocá Actualizar.</p>';
+  h+='<div class="sheetwrap"><table class="sheet tapl"><thead><tr><th scope="col">Jugadora</th><th scope="col">Hechas</th>'+
+     q.ts.map(function(t){return '<th scope="col" title="'+esc(t.titulo||"Tarea")+'">'+esc(diaCortoTa(t.fecha))+'<small>'+esc(t.titulo||"Tarea")+'</small></th>';}).join("")+'</tr></thead><tbody>';
+  q.ls.forEach(function(x){
+    h+='<tr><th scope="row">'+esc(x.nombre)+'</th><td><b>'+(x.falta?'…':x.n+' de '+x.tot)+'</b></td>';
+    q.ts.forEach(function(t){
+      if(!(t.id in x.c)){h+='<td class="muted" title="No se le mandó">–</td>';return;}
+      var e=x.c[t.id];
+      if(!e){h+='<td class="muted">…</td>';return;}
+      if(e.borrada){h+='<td class="muted">–</td>';return;}
+      if(!e.hecha){h+='<td class="muted">Pendiente</td>';return;}
+      var c=taCuando(e),dos=x.dias[c.iso]>1;if(dos)rep=true;
+      h+='<td class="'+(dos?'tadup':'tahe')+'"><b>✓ '+esc(c.dia)+(c.hora?' '+c.hora:'')+'</b><small>'+(e.rpe!=null?'RPE '+esc(e.rpe):'')+(e.min?' × '+esc(e.min)+' min':'')+'</small>'+
+         (dos?'<small>'+x.dias[c.iso]+' marcadas ese día</small>':'')+(c.aviso?'<small>'+esc(c.aviso)+'</small>':'')+(c.hora?'':'<small>sin hora</small>')+'</td>';
+    });
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div><p class="small muted">Cada ✓ muestra el día y la hora en que la marcó.'+(rep?' En naranja, las que marcaron más de una el mismo día.':'')+' El día y la hora solo los ves vos.</p>';
+}
+function taCsv(){
+  var q=taPlanilla(),cn={};(S.config.cats||[]).forEach(function(c){cn[c.id]=c.name;});
+  var cel=function(v){v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+  var f=function(iso){return iso?iso.split("-").reverse().join("/"):"";};
+  var rs=[["Jugadora","Categoría","Tarea","Fecha de la tarea","Estado","Día en que la marcó","Hora","RPE","Minutos","Comentario"]];
+  q.ls.forEach(function(x){q.ts.forEach(function(t){
+    var e=x.c[t.id];if(!e||e.borrada)return;var c=taCuando(e);
+    rs.push([x.nombre,cn[x.cat]||"",t.titulo||"Tarea",f(t.fecha),e.hecha?"Hecha":"Pendiente",c?f(c.iso):"",c?c.hora:"",e.hecha?e.rpe:"",e.hecha?e.min:"",e.comentario||""]);
+  });});
+  var g=q.L.gs.filter(function(x){return x.id===TA.lcat;})[0];
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rs.map(function(r){return r.map(cel).join(";");}).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  a.download="tareas "+(g?g.name:"")+" "+isoToday()+".csv";document.body.appendChild(a);a.click();a.remove();
 }
 function taListHtml(){
   if(TA.list==null)return '<p class="muted">Cargando…</p>';
   if(!TA.list.length)return '<p class="muted">Todavía no mandaste tareas.</p>';
-  var L=taLSel(),hoy=isoToday(),h='<div class="aschips" role="group" aria-label="Plantel">'+
-    L.gs.map(function(g){return '<button type="button" data-talcat="'+esc(g.id)+'" aria-pressed="'+(g.id===TA.lcat)+'">'+esc(g.name)+' <span class="small">('+L.cuenta[g.id]+')</span></button>';}).join("")+'</div>';
+  var L=taLSel(),hoy=isoToday(),h=taChips(L);
   var ls=TA.list.filter(function(t){return (t.jug||[]).some(function(j){return L.G.de(j)===TA.lcat;});})
     .sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.creada||0)-(b.creada||0);});
   ls.forEach(function(t){
@@ -3858,7 +3947,7 @@ function taListHtml(){
       /* primero las que ya la hicieron (en el orden en que la hicieron), después el resto por nombre */
       var ea=TA.est[t.id+"|"+a.email],eb=TA.est[t.id+"|"+b.email],ha=!!(ea&&ea.hecha),hb=!!(eb&&eb.hecha);
       if(ha!==hb)return ha?-1:1;
-      if(ha){var da=ea.hechaEl||"",db2=eb.hechaEl||"";if(da!==db2)return da<db2?-1:1;}
+      if(ha){var da=ea._ts||Date.parse((ea.hechaEl||"2000-01-01")+"T12:00:00"),db2=eb._ts||Date.parse((eb.hechaEl||"2000-01-01")+"T12:00:00");if(da!==db2)return da-db2;}
       return String(a.nombre||"").localeCompare(String(b.nombre||""),"es");}),
         hechas=js.filter(function(j){var e=TA.est[t.id+"|"+j.email];return e&&e.hecha;}).length,fut=(t.fecha||"")>hoy;
     var otros=(t.jug||[]).length-js.length;
@@ -3866,7 +3955,7 @@ function taListHtml(){
        '<div class="tabody"><p class="tatxt">'+esc(t.texto||"")+'</p><div class="alist">';
     js.forEach(function(j){
       var e=TA.est[t.id+"|"+j.email];
-      var st=fut?'Todavía no llegó':e==null?'…':(e.borrada?'Sin la tarea':(e.hecha?'✓ La hizo'+(e.rpe!=null?' · RPE '+esc(e.rpe):'')+(e.min?' × '+esc(e.min)+' min':'')+(e.hechaEl?' · '+esc(diaCortoTa(e.hechaEl)):''):'Pendiente'));
+      var st=fut?'Todavía no llegó':e==null?'…':(e.borrada?'Sin la tarea':(e.hecha?'✓ La hizo'+(e.rpe!=null?' · RPE '+esc(e.rpe):'')+(e.min?' × '+esc(e.min)+' min':'')+(function(c){return (c.dia?' · '+esc(c.dia):'')+(c.hora?' '+c.hora+' h':'')+(c.aviso?' ('+esc(c.aviso)+')':'');})(taCuando(e)):'Pendiente'));
       h+='<div class="arow"><span class="nm">'+esc(j.nombre||j.email)+(j.nota?'<span class="small muted" style="display:block;font-weight:400">'+esc(j.nota)+'</span>':'')+(e&&e.comentario?'<span class="small" style="display:block;font-weight:400">💬 '+esc(e.comentario)+'</span>':'')+'</span><span class="st'+(e&&e.hecha?' taok':'')+'">'+st+'</span><span><button type="button" class="b" data-tacopy="'+esc(t.id+"|"+j.email)+'" aria-label="Copiar la tarea de '+esc(j.nombre||j.email)+'">Copiar</button></span></div>';
     });
     h+='</div>';
@@ -3876,15 +3965,17 @@ function taListHtml(){
 }
 function cap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);}
 function diaCortoTa(iso){var d=dLoc(iso);return d.getDate()+"/"+(d.getMonth()+1);}
-function taPaintList(){var l=$("#ta-list");if(!l||l.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;l.innerHTML=taListHtml();}
+function taPaintList(){var l=$("#ta-list");if(!l||l.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
+  var w=l.querySelector(".sheetwrap"),x=w?w.scrollLeft:0;l.innerHTML=TA.vista==="planilla"?taPlanillaHtml():taListHtml();
+  if(x&&(w=l.querySelector(".sheetwrap")))w.scrollLeft=x;}
 function renderTarea(){
   var el=$("#sec-tarea"),cats=taCats();
   var h='<div><h2>Tarea</h2><p class="muted">Trabajo para que las jugadoras hagan por su cuenta: lo ven en su inicio, lo marcan como hecho y cargan el RPE.</p></div>';
   if(!cats.length){el.innerHTML=h+'<p class="muted">Primero agregá una categoría en Ajustes.</p>';return;}
-  /* dos pestañas: Tareas (las enviadas, se abre primero) y Armar tarea */
-  var vis=TA.vista==="armar"?"armar":"tareas";
-  h+='<div class="tavtabs" role="tablist">'+[["tareas","Tareas"],["armar","Armar tarea"]].map(function(v){return '<button type="button" role="tab" data-tavista="'+v[0]+'" aria-selected="'+(vis===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>';
-  if(vis==="tareas"){el.innerHTML=h+'<div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+taListHtml()+'</div>';return;}
+  /* tres pestañas: Tareas (las enviadas, se abre primero), Planilla (quién hizo cada una y cuándo) y Armar tarea */
+  var vis=TA.vista==="armar"||TA.vista==="planilla"?TA.vista:"tareas";
+  h+='<div class="tavtabs" role="tablist">'+[["tareas","Tareas"],["planilla","Planilla"],["armar","Armar tarea"]].map(function(v){return '<button type="button" role="tab" data-tavista="'+v[0]+'" aria-selected="'+(vis===v[0])+'">'+v[1]+'</button>';}).join("")+'</div>';
+  if(vis!=="armar"){el.innerHTML=h+'<div id="ta-list" style="display:flex;flex-direction:column;gap:10px">'+(vis==="planilla"?taPlanillaHtml():taListHtml())+'</div>';return;}
   h+='<div class="editor">'+(TA.copyDe!==""&&TA.copyNota!=null?'<div class="tacopia"><p class="small"><b>Copiaste la tarea de '+esc(TA.copyDe)+'.</b> Marcá a quién mandársela (podés cambiar de categoría). Al lado de cada una aparece '+(TA.copyNota?'el ritmo de '+esc(TA.copyDe)+' para que lo cambies':'un espacio para escribirle su ritmo')+'.</p><button type="button" class="b" data-tacopyx="1">Cancelar la copia</button></div>':'')+'<div class="wctl"><label class="f"><span>Categoría</span><select id="ta-cat">'+
      cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===TA.cat?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
      '<label class="f"><span>Entrenamiento que faltaron</span><input type="date" id="ta-date" value="'+esc(TA.date||"")+'"></label></div>';
@@ -4027,7 +4118,7 @@ $("#sec-tarea").addEventListener("input",function(e){
 });
 $("#sec-tarea").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!canWrite)return;
-  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.tavista){TA.vista=b.dataset.tavista;renderTarea();if(TA.vista==="tareas")taFetchEst();window.scrollTo(0,0);}else if(b.dataset.talcat){TA.lcat=b.dataset.talcat;taPaintList();taFetchEst();}else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.taplango)taPlanCargar();else if(b.dataset.taplanx){TA.plan=null;renderTarea();}else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
+  if(b.id==="ta-send")sendTarea();else if(b.dataset.tadel)delTarea(b.dataset.tadel);else if(b.dataset.tavista){TA.vista=b.dataset.tavista;renderTarea();if(TA.vista!=="armar")taFetchEst();window.scrollTo(0,0);}else if(b.dataset.talcat){TA.lcat=b.dataset.talcat;taPaintList();taFetchEst();}else if(b.dataset.tacsv)taCsv();else if(b.dataset.taref){b.disabled=true;b.textContent="Actualizando…";taRefrescar();}else if(b.dataset.tacopy)copyTarea(b.dataset.tacopy);else if(b.dataset.taplango)taPlanCargar();else if(b.dataset.taplanx){TA.plan=null;renderTarea();}else if(b.dataset.tacopyx){TA.copyNota=null;TA.copyDe="";TA.tit="";TA.txt="";TA.sel={};TA.notas={};renderTarea();}
 });
 
 /* deportista: pantalla principal */
@@ -4110,7 +4201,7 @@ function vacAthHtml(c){
     var t=ts[A.vacSel],est=t.hecha?'La hiciste':t.fecha===hoy?'Es para hoy':t.fecha<hoy?'Quedó pendiente: todavía la podés hacer':'Todavía no llegó';
     h+='</div><div class="vacdet" aria-live="polite"><span><b>'+esc(cap(largo(dLoc(t.fecha))))+':</b> '+esc(t.titulo||"Tarea")+'</span><span class="vacest">'+esc(est)+'</span>'+
        ((t.texto||t.nota)?'<details data-opk="vt"'+(opn("vt")?' open':'')+'><summary>Ver qué hay que hacer</summary>'+(t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+'</details>':'')+
-       ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>':'')+'</div></div>';
+       ((t.fecha<=hoy&&!t.hecha)?(taHechaHoy()?'<span class="small">Hoy ya marcaste una tarea. Esta la podés marcar a partir de mañana.</span>':'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>'):'')+'</div></div>';
   }
   if(A.info&&((A.info.fdc&&A.info.fdc.t)||fdcEqCat()))h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
   return h+'</div>';
@@ -4485,9 +4576,11 @@ function loadAthTareas(){
     var tp=$("#ath-top");if(tp&&A.pub&&A.pub.vacaciones==="si")tp.innerHTML=athTop();
   },function(){A.ta=[];A.taErr=true;var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();});
 }
+/* una sola tarea por día: si hoy ya marcó una, las demás se pueden leer pero no marcar hasta mañana */
+function taHechaHoy(){var h=isoToday();return (A.ta||[]).some(function(t){return t.hecha&&t.hechaEl===h;});}
 function athTareasHtml(){
   if(A.taErr)return '<div class="editor athbox"><h3>Tarea</h3><p class="small low">No se pudieron cargar tus tareas. Cerrá la app y volvé a abrirla; si sigue pasando, avisale al profe.</p></div>';
-  var ls=(A.ta||[]).filter(function(t){return (!t.fecha||t.fecha<=A.fecha)&&(!t.hecha||t.hechaEl===A.fecha);});
+  var ls=(A.ta||[]).filter(function(t){return (!t.fecha||t.fecha<=A.fecha)&&(!t.hecha||t.hechaEl===A.fecha||t.hechaEl===isoToday());}),lock=taHechaHoy();
   if(!ls.length)return "";
   var h=(A.pub&&A.pub.vacaciones==="si"?'':'<h3>Tarea</h3>');
   ls.forEach(function(t){
@@ -4497,27 +4590,40 @@ function athTareasHtml(){
        '<span class="tachip'+(t.hecha?' ok':'')+'">'+(t.hecha?'Hecha':'<span class="tc1">Ver tarea</span><span class="tc2">Cerrar</span>')+'</span></summary><div class="tabody2">'+
        '<p class="tatxt">'+esc(t.texto||"")+'</p>'+(t.nota?'<p class="tanotaath"><b>Para vos:</b> '+esc(t.nota)+'</p>':'');
     if(t.hecha){h+='<div class="rlock"><b>✓ ¡La hiciste!</b><span>RPE '+esc(t.rpe)+(t.min?' × '+esc(t.min)+' min':'')+'</span></div></div></details>';return;}
+    if(lock){h+='<div class="talock"><b>Hoy ya marcaste una tarea.</b> Se anota una por día: esta la podés marcar a partir de mañana.</div></div></details>';return;}
     h+='<p class="small muted">¿Qué tan duro lo sentiste? 0 es reposo y 10 el esfuerzo máximo.</p><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
     for(var i=0;i<=10;i++)h+='<button type="button" class="r'+i+'" data-tarpe="'+i+'" data-taid="'+esc(t.id)+'" aria-pressed="'+(f.rpe===i)+'">'+i+'</button>';
     h+='</div><div class="rlab">'+(f.rpe==null?'':f.rpe+': '+RL[f.rpe])+'</div>'+
        '<label class="f" style="max-width:220px"><span>Duración en minutos</span><input type="text" inputmode="numeric" data-tamin="'+esc(t.id)+'" value="'+esc(f.min||"")+'" placeholder="Por ejemplo 30"></label>'+
        '<label class="f"><span>Comentario (opcional)</span><textarea data-tacom="'+esc(t.id)+'" maxlength="500">'+esc(f.com||"")+'</textarea></label>'+
        '<span class="small low" role="alert">'+esc(f.err||"")+'</span>'+
-       '<div><button type="button" class="b pri" data-tadone="'+esc(t.id)+'" style="padding:12px 28px;font-size:1rem">Ya la hice</button></div></div></details>';
+       '<div><button type="button" class="b pri" data-tadone="'+esc(t.id)+'" style="padding:12px 28px;font-size:1rem"'+(A.taBusy?' disabled':'')+'>'+(A.taBusy?'Guardando…':'Ya la hice')+'</button></div></div></details>';
   });
   return h;
 }
 function athTareaDone(id){
-  var t=(A.ta||[]).filter(function(x){return x.id===id;})[0],f=A.taf[id]=A.taf[id]||{};if(!t||t.hecha)return;
+  var t=(A.ta||[]).filter(function(x){return x.id===id;})[0],f=A.taf[id]=A.taf[id]||{};if(!t||t.hecha||A.taBusy)return;
+  if(taHechaHoy()){athTaPinta();return;}
   var m=parseInt(String(f.min||"").replace(/\D/g,""),10);
   if(f.rpe==null){f.err="Elegí un número del 0 al 10.";}
   else if(isNaN(m)||m<1||m>600){f.err="Poné cuántos minutos te llevó.";}
   else f.err="";
   if(f.err){$("#ath-tareas").innerHTML=athTareasHtml();return;}
-  var up={hecha:true,rpe:f.rpe,min:m,carga:f.rpe*m,comentario:String(f.com||"").trim(),hechaEl:A.fecha};
-  db.doc("atletas/"+me+"/tareas/"+id).update(up).then(function(){
-    Object.keys(up).forEach(function(k){t[k]=up[k];});delete A.taf[id];$("#ath-tareas").innerHTML=athTareasHtml();
-  },function(){f.err="No se pudo enviar. Revisá tu conexión y probá de nuevo.";$("#ath-tareas").innerHTML=athTareasHtml();});
+  var hoy=isoToday(),up={hecha:true,rpe:f.rpe,min:m,carga:f.rpe*m,comentario:String(f.com||"").trim(),hechaEl:hoy};
+  A.taBusy=true;athTaPinta();
+  /* se vuelve a mirar en el servidor, por si ya marcó una hoy desde otro celular */
+  db.collection("atletas/"+me+"/tareas").where("hechaEl","==",hoy).get({source:"server"}).then(function(q){
+    var ya=q.docs.filter(function(d){return d.data().hecha;});
+    if(ya.length){
+      ya.forEach(function(d){var x=d.data(),o=(A.ta||[]).filter(function(k){return k.id===d.id;})[0];x.id=d.id;if(o)Object.assign(o,x);else (A.ta=A.ta||[]).push(x);});
+      return;
+    }
+    return db.doc("atletas/"+me+"/tareas/"+id).update(up).then(function(){Object.keys(up).forEach(function(k){t[k]=up[k];});delete A.taf[id];});
+  }).then(function(){A.taBusy=false;athTaPinta();},function(){A.taBusy=false;f.err="No se pudo enviar. Revisá tu conexión y probá de nuevo.";athTaPinta();});
+}
+function athTaPinta(){
+  var t=$("#ath-tareas");if(t)t.innerHTML=athTareasHtml();
+  var tp=$("#ath-top");if(tp&&A.pub&&A.pub.vacaciones==="si")tp.innerHTML=athTop();
 }
 $("#ath").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
