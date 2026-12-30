@@ -4005,7 +4005,7 @@ function vacAthHtml(c){
        (t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+
        ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>':'')+'</div></div>';
   }
-  if(A.info&&A.info.fdc&&A.info.fdc.t)h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
+  if(A.info&&((A.info.fdc&&A.info.fdc.t)||fdcEqCat()))h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
   return h+'</div>';
 }
 function athTop(){
@@ -4489,6 +4489,9 @@ function fdcStaffHtml(){
     if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
   }
   if(canWrite){var eq=(S.config||{}).fdcEq||"";
+    if(eq){fdcRegistro(eq,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});var rg=FDCreg[eq];
+      h+='<span class="small" role="status"><b>Registro: '+({abierto:'abierto',pausa:'en pausa',no:'el link no sirve más'}[rg]||(rg==="error"?'no se pudo revisar':'revisando…'))+'</b>'+
+        ({abierto:'. Las jugadoras ya pueden crear su cuenta.',pausa:'. Ven «Próximamente». Se abre en Fuerza de Calidad: Alumnos → Invitar con un link → Abrir el registro.',no:'. Copiá el nuevo en Fuerza de Calidad y pegalo acá abajo.'}[rg]||'')+'</span>';}
     h+='<label class="small" for="fdc-eq"><b>Link del equipo</b></label><input id="fdc-eq" type="url" autocomplete="off" placeholder="Pegá acá el link del equipo" value="'+(eq?esc(FDC_URL+"#/equipo/"+eq):'')+'">'+
       '<span class="small muted" id="fdc-eq-msg">'+(eq?'Listo: al tocar «Activar mi gimnasio», cada jugadora elige su nombre de la lista.':'Copialo en Fuerza de Calidad, en Alumnos → Invitar con un link. Con el link cargado, cada jugadora elige su nombre de la lista.')+'</span>';}
   return h+'</div>';
@@ -4827,13 +4830,19 @@ function loadAthGym(){
   },function(){A.gym=[];upAthGym();});
 }
 /* Gimnasio en Fuerza de Calidad: Plantel Superior y Sub 19 hacen el gimnasio en la app de FdC */
-var FDC_URL="https://nicodim23-ui.github.io/fuerza-de-calidad/",FDCst={};
-function fdcInv(t,e){return e?FDC_URL+"#/equipo/"+encodeURIComponent(e)+"/"+encodeURIComponent(t):FDC_URL+"#/invitacion/"+encodeURIComponent(t);}
+var FDC_URL="https://fuerza-de-calidad.web.app/",FDCst={},FDCreg={};
+function fdcInv(t,e){return e?FDC_URL+"#/equipo/"+encodeURIComponent(e)+(t?"/"+encodeURIComponent(t):""):FDC_URL+"#/invitacion/"+encodeURIComponent(t);}
 /* La invitación de FdC se puede leer sin cuenta sabiendo el código: así sabemos si ya la activó */
 function fdcEstado(t,cb){
   if(!t)return cb(null);if(FDCst[t]!=null)return cb(FDCst[t]);
   fetch("https://firestore.googleapis.com/v1/projects/fuerza-de-calidad/databases/(default)/documents/invitaciones/"+encodeURIComponent(t))
     .then(function(r){return r.ok?r.json():null;}).then(function(j){var e=j&&j.fields&&j.fields.estado&&j.fields.estado.stringValue||"";FDCst[t]=e;cb(e);},function(){cb(null);});
+}
+/* ¿El link del equipo está abierto o en pausa? (lo decide el entrenador en Fuerza de Calidad) */
+function fdcRegistro(e,cb){
+  if(!e||FDCreg[e])return;FDCreg[e]="cargando";
+  fetch("https://firestore.googleapis.com/v1/projects/fuerza-de-calidad/databases/(default)/documents/invitaciones/"+encodeURIComponent(e))
+    .then(function(r){return r.ok?r.json():r.status===404?{no:1}:Promise.reject();}).then(function(j){var f=j.fields||{};FDCreg[e]=j.no?"no":(f.pronto&&f.pronto.booleanValue)?"pausa":"abierto";cb();},function(){FDCreg[e]="error";cb();});
 }
 function fdcAthHtml(f){
   /* siempre por el link del equipo: si en Fuerza de Calidad el registro está en pausa, ven «Próximamente» y no se pueden registrar */
@@ -4862,9 +4871,15 @@ function gLast(d,x){
   });
   return best;
 }
+function fdcEqCat(){
+  var e=A.pub&&A.pub.fdcEq||"",c=((A.pub&&A.pub.cats)||[]).filter(function(x){return A.info&&x.id===A.info.cat;})[0];
+  return e&&c&&/^(plantel superior|sub ?19)$/.test(taNorm(c.name))?e:"";
+}
 function gAthInner(){
   var fdc=A.info&&A.info.fdc;
   if(fdc&&fdc.t){if(FDCst[fdc.t]==null)fdcEstado(fdc.t,function(){var g=$("#ath-gym");if(g)g.innerHTML=fdcAthHtml(fdc);});return fdcAthHtml(fdc);}
+  /* del equipo de FdC pero sin invitación propia cargada acá: entra por el link del equipo y elige su nombre */
+  var eq=fdcEqCat();if(eq)return fdcAthHtml({t:"",e:eq});
   return "";
   var hoy=A.fecha,ls=A.gym.filter(function(d){return d.fecha===hoy||(d.fecha>hoy)||(d.fecha<hoy&&d.fecha>=dPlus(hoy,-6)&&!d.fin)||d.id===A.gsel;});
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Abrí tu rutina, mirá el video de cada ejercicio y marcá cada serie con los kilos que usaste. Al final cargá el RPE.</p></div>';
