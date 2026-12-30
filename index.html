@@ -2242,31 +2242,38 @@ function visLoad(){
 function visPaint(force){var el=$("#vis-box");if(!el)return;var x=document.activeElement;if(force!==true&&x&&x.tagName==="SELECT"&&el.contains(x))return;el.innerHTML=visInner();}
 /* Cuentas que entraron con un mail que no está en ninguna ficha: se unen a la jugadora y se le pasa el historial */
 var VSF={sel:{},busy:"",msg:""};
+/* Mails que una jugadora ya dejó de usar: quedan anotados en su ficha para que no vuelvan a aparecer como «sin ficha».
+   Solo reaparecen si alguien entra de nuevo con ese mail después de haberlo cambiado. */
+function mailViejo(id,m){var pl=P[id];if(!pl||!m)return;pl.mailsAnt=(pl.mailsAnt||[]).filter(function(x){return x.m!==m&&x.m!==pl.email;});if(m!==pl.email)pl.mailsAnt.push({m:m,t:Date.now()});dirty("pl:"+id);}
+function mailsViejos(){var o={};Object.keys(P).forEach(function(id){(P[id].mailsAnt||[]).forEach(function(x){o[x.m]={id:id,t:x.t||0};});});return o;}
 function visSinFicha(rows){
-  var ls=rows.filter(function(r){return r.sf;});if(!ls.length&&!VSF.msg)return "";
+  var vj=mailsViejos(),ls=rows.filter(function(r){return r.sf&&!(vj[r.m]&&r.t<=vj[r.m].t);});if(!ls.length&&!VSF.msg)return "";
   var ids=Object.keys(P).sort(function(a,b){return String(P[a].name||"").localeCompare(String(P[b].name||""),"es");});
   var h='<div class="vsf"><h4>Entraron con un mail sin ficha'+(ls.length?' ('+ls.length+')':'')+'</h4>'+(VSF.msg?'<p class="small" role="status"><b>'+esc(VSF.msg)+'</b></p>':'');
   if(ls.length)h+='<p class="small muted">A estas cuentas la app les pide el código. Elegí quién es y tocá Unir: entra con ese mail y conserva todo. Antes confirmá con ella que el mail sea suyo, porque quien tenga ese mail va a ver sus datos.</p>';
   ls.forEach(function(r){
-    var sel=VSF.sel[r.m];
+    var sel=VSF.sel[r.m];if(sel==null&&vj[r.m])sel=vj[r.m].id;
     if(sel==null){var k=taNorm(r.m.split("@")[0]).replace(/[^a-z]/g,""),c=ids.filter(function(id){return taNorm(P[id].name).split(" ").some(function(w,i){return i===0&&w.length>=5&&k.indexOf(w)>=0;});});sel=c.length===1?c[0]:"";}
     VSF.sel[r.m]=sel;var pl=P[sel];
     h+='<div class="vsfr"><b>'+esc(r.m)+'</b><span class="small muted">'+esc(r.cu)+'</span><label class="f"><span>¿Quién es?</span><select data-vsfsel="'+esc(r.m)+'"><option value="">Elegí la jugadora</option>'+
       ids.map(function(id){return '<option value="'+esc(id)+'"'+(id===sel?' selected':'')+'>'+esc(P[id].name||"")+'</option>';}).join("")+'</select></label>'+
-      (pl?'<span class="small">'+(pl.email?'Hoy su ficha tiene '+esc(pl.email)+'. Se cambia por el de arriba.':'Su ficha no tiene mail cargado.')+'</span>':'')+
-      '<div><button type="button" class="b pri" data-vsf="'+esc(r.m)+'"'+(pl&&!VSF.busy?'':' disabled')+'>'+(VSF.busy===r.m?'Uniendo…':'Unir')+'</button></div></div>';
+      (pl?'<span class="small">'+(pl.email?(vj[r.m]&&vj[r.m].id===sel?'Volvió a entrar con su mail viejo. ':'')+'Su ficha usa <b>'+esc(pl.email)+'</b>. Si ese es el que vale, sacá este de la lista. Si ahora va a usar el de arriba, cambialo.':'Su ficha no tiene mail cargado.')+'</span>':'')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(pl&&pl.email?'<button type="button" class="b pri" data-vsfno="'+esc(r.m)+'"'+(VSF.busy?' disabled':'')+'>Es su mail viejo: sacar de la lista</button>':'')+
+      '<button type="button" class="b'+(pl&&pl.email?'':' pri')+'" data-vsf="'+esc(r.m)+'"'+(pl&&!VSF.busy?'':' disabled')+'>'+(VSF.busy===r.m?'Uniendo…':pl&&pl.email?'Cambiar su ficha a este mail':'Unir')+'</button></div></div>';
   });
   return h+'</div>';
 }
 function visUnir(m){
   var id=VSF.sel[m],pl=P[id];if(!pl||VSF.busy)return;var old=pl.email||"";VSF.busy=m;VSF.msg="";visPaint(true);
   (old&&old!==m?moverCuenta(old,m):Promise.resolve()).then(function(){
-    pl.email=m;dirty("pl:"+id);syncAthlete(id);if(old&&old!==m)db.doc("atletas/"+old).delete().catch(function(){});
+    pl.email=m;mailViejo(id,old);dirty("pl:"+id);syncAthlete(id);if(old&&old!==m)db.doc("atletas/"+old).delete().catch(function(){});
     VSF.busy="";VSF.msg="Listo: "+(pl.name||"")+" ya puede entrar con "+m+".";visPaint(true);
   },function(){VSF.busy="";VSF.msg="No se pudo unir y no cambié nada. Revisá tu conexión y probá de nuevo.";visPaint(true);});
 }
 $("#sec-settings").addEventListener("change",function(e){if(!e.target.dataset.vsfsel)return;VSF.sel[e.target.dataset.vsfsel]=e.target.value;VSF.msg="";e.target.blur();visPaint(true);});
-$("#sec-settings").addEventListener("click",function(e){var b=e.target.closest("[data-vsf]");if(b)visUnir(b.dataset.vsf);});
+$("#sec-settings").addEventListener("click",function(e){var b=e.target.closest("[data-vsf]");if(b){visUnir(b.dataset.vsf);return;}
+  b=e.target.closest("[data-vsfno]");if(!b||VSF.busy)return;var m=b.dataset.vsfno,id=VSF.sel[m],pl=P[id];if(!pl||!pl.email)return;
+  mailViejo(id,m);VSF.msg="Listo: "+(pl.name||"")+" sigue con "+pl.email+".";visPaint(true);});
 function visInner(){
   if(VISERR)return '<p class="small low">Todavía no se puede leer quién entra: falta pegar las reglas nuevas en Firebase.</p>';
   if(!VIS)return "";
@@ -3156,7 +3163,7 @@ $("#sec-roster").addEventListener("change",function(e){
   if(v&&!/^[^\s\/@]+@[^\s\/@]+\.[^\s\/@]+$/.test(v)){mailMsg="Ese mail no es válido.";$("#pl-mail-msg").textContent=mailMsg;return;}
   if(v&&Object.keys(P).some(function(id){return id!==selP&&P[id].email===v;})){mailMsg="Ese mail ya está cargado en otra jugadora.";$("#pl-mail-msg").textContent=mailMsg;return;}
   var pid=selP,fin=function(){
-    if(!P[pid])return;P[pid].email=v;dirty("pl:"+pid);
+    if(!P[pid])return;P[pid].email=v;if(old&&v)mailViejo(pid,old);dirty("pl:"+pid);
     if(v){syncAthlete(pid);loadHist(v,true);mailMsg="Listo. Ya puede entrar a la app con ese mail."+(old?" Conserva su wellness, RPE, tareas y mensajes.":"");}
     else mailMsg="Sin mail no puede completar el wellness.";
     if(old)db.doc("atletas/"+old).delete().catch(function(){});
