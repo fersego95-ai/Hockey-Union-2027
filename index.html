@@ -1200,6 +1200,95 @@ body.sport #notice .login input{background:var(--bg);border-color:var(--sp-edge)
 body.sport #notice .login .b.pri{min-height:50px;font-size:1.05rem}
 body.sport #notice .login .linkbtn{align-self:center;min-height:36px}
 body.sport #notice .login .err:empty{display:none}
+/* ===== Pantalla de la jugadora, compacta: todo a mano con poco desplazamiento ===== */
+body:has(#ath:not([hidden])) .wrap{gap:12px;padding-block:0 28px}
+body.sport:has(#ath:not([hidden])) header.top{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+body:has(#ath:not([hidden])) header.top .brand{order:-1;flex-direction:row;gap:10px;justify-content:flex-start;text-align:left}
+body.sport:has(#ath:not([hidden])) header.top .crest{height:42px}
+body.sport:has(#ath:not([hidden])) header.top h1{font-size:1.05rem;line-height:1.05}
+body:has(#ath:not([hidden])) :is(.club-sub,.club-yr){display:none!important}
+body:has(#ath:not([hidden])) header.top .toprow{flex:none;width:auto}
+body:has(#ath:not([hidden])) header.top .toprow .row{flex-wrap:nowrap;gap:6px}
+body:has(#ath:not([hidden])) header.top .toprow .b{padding:6px 10px;font-size:.82rem;min-height:36px}
+body:has(#ath:not([hidden])) .clubstripe{margin-top:-12px}
+#ath{gap:12px}
+#ath .atabs{margin:-6px 0 0}
+#ath .atabs button{padding:11px 4px;font-size:.95rem;white-space:nowrap}
+#ath .holah{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;max-width:560px}
+body.sport #ath .hola{font-size:1.55rem}
+#ath h3{font-size:1.02rem;margin:0}
+body.sport #ath h2:not(.hola){font-size:1.2rem}
+body.sport #ath .editor.athbox{padding:12px 14px;gap:9px;border-radius:14px}
+#ath-tareas,#ath-rank,#ath-evo{display:flex;flex-direction:column;gap:8px}
+:is(#ath-tareas,#ath-rank,#ath-evo,#ath-top):empty{display:none}
+#ath .mibox{padding:12px 14px;gap:4px;border-radius:14px}
+body.sport #ath-top .mibox:not(.vacbox) .big{font-size:1.35rem}
+#ath-top .hsem{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+#ath-top .hsem span{font-size:.82rem;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12)}
+#ath-top .hsem .hoy{background:rgba(255,255,255,.3)}
+#ath-top .mibox.vacbox{padding:12px 12px 22px;gap:7px;border-radius:14px}
+#ath-top .mibox.vacbox::after{height:20px}
+#ath-top .mibox.vacbox::before{top:-88px;right:-78px}
+#ath-top .mibox.vacbox .big{font-size:1.25rem}
+#ath-top .vact{padding:9px;gap:7px;margin-top:0}
+#ath-top .vs{min-height:42px;padding:2px}
+#ath-top .vacdet summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--navy);padding:7px 0}
+#ath-top .vacdet .vactxt{margin-top:2px}
+#ath-top .vacgo{padding:7px 14px;margin-top:4px}
+/* plegables */
+body.sport #ath details.editor.plg{padding:0;gap:0;display:block}
+.plg>summary,.crd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:46px}
+.plg>summary{padding:4px 14px}
+.plg>summary::-webkit-details-marker,.crd>summary::-webkit-details-marker{display:none}
+.plg>summary:focus-visible,.crd>summary:focus-visible,.znd>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+.plgb{display:flex;flex-direction:column;gap:9px;padding:0 14px 12px}
+.plgc{flex:none;font-size:.82rem;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.plgc.ok{color:var(--t4)}
+.plgc::after{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform 160ms var(--ease-out)}
+details[open]>summary>.plgc::after{transform:translateY(2px) rotate(225deg)}
+/* wellness: pregunta a la izquierda, escala a la derecha */
+#ath .wq{display:grid;grid-template-columns:92px minmax(0,1fr);gap:1px 10px;align-items:center;padding:0;border:0}
+#ath .wq .qt{font:600 .92rem/1.15 var(--body)}
+#ath .wq .qi:empty,#ath .wq .fc:empty{display:none}
+#ath .scale{gap:5px}
+#ath .scale button{min-height:40px;border-radius:9px}
+#ath .wq .ends{grid-column:2;font-size:.72rem;line-height:1.25;margin:0}
+.znd{border-block:1px solid var(--line)}
+.znd>summary{cursor:pointer;padding:10px 0}
+.znd .zonas{padding-bottom:10px}
+#ath .zonas button{padding:7px 11px;font-size:.86rem}
+.wfin{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:end}
+#ath .wfin :is(input,textarea){width:100%;min-width:0;height:42px;min-height:42px;box-sizing:border-box}
+.envio{display:flex;align-items:flex-end;gap:10px}
+#ath-send+.small{align-self:center}
+.envio .b.pri{min-height:42px;padding:8px 20px}
+.envio label.f{width:88px;flex:none}.envio label.f input{width:100%;box-sizing:border-box;height:42px}
+.envio #rpe-send{flex:1;padding-inline:8px}
+#ath .low:empty,#ath .rlab:empty{display:none}
+#ath .rtype{flex-wrap:nowrap}#ath .rtype button{min-width:0;padding:8px}
+#ath .rscale button{height:40px}
+#ath .rlab{min-height:0;font-size:1rem}
+body.sport #ath details.editor.tath{padding:0;gap:0}#ath .tasum{padding:7px 14px;min-height:48px}#ath .tasumt b{font-size:1rem}#ath .tabody2{padding:0 14px 12px}
+#ath .hoybox{padding:12px 14px;max-width:560px}
+#ath a.b.pri{display:inline-flex;align-items:center;min-height:44px;padding:8px 20px;border-radius:var(--r-sm);font-weight:600;color:var(--accent-fg);background:var(--accent);margin:0;font-size:1rem}
+/* competencias */
+body.sport #ath .crk{gap:0}
+.crd{border-top:1px solid var(--line)}.crk>p+.crd{margin-top:8px}
+.crd>summary{padding:2px 0}
+.crt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.crt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crb{display:flex;flex-direction:column;gap:6px;padding:2px 0 12px}
+.crb ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.crb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center}
+.crb li b{font-variant-numeric:tabular-nums}.crb li b small{color:var(--muted);font-weight:500}
+.crb li.p1 .rkn{background:var(--gold);color:#3A2A00}.crb li.p2 .rkn{background:#B9C2CF;color:#1B2433}.crb li.p3 .rkn{background:#C98A55;color:#2A1606}
+.crb li.me .rkname{font-weight:700;color:var(--accent)}
+.crn{border-top:1px solid var(--line);padding-top:8px}.crn summary{cursor:pointer;color:var(--muted)}
+/* mis tests */
+#ath .mtg{gap:6px}#ath .mtgrid{gap:8px}#ath .mtc{padding:9px 11px}#ath .mtv{font-size:1.55rem}
+@media (max-width:480px){body.sport:has(#ath:not([hidden])) header.top h1{font-size:.92rem;letter-spacing:.01em}body:has(#ath:not([hidden])) header.top .toprow .b{padding:6px 8px;font-size:.78rem}}
+@media (max-width:360px){#ath .atabs button{font-size:.88rem}}
+@media (prefers-reduced-motion:reduce){.plgc::after{transition:none}}
 </style>
 
 <script>
@@ -2746,12 +2835,13 @@ function athChatHtml(){
     '<div class="chquick">'+q.map(function(t){return '<button type="button" data-chq="'+esc(t)+'">'+esc(t)+'</button>';}).join("")+'</div>'+
     '<div class="chform"><textarea id="ch-txt" maxlength="1000" placeholder="Escribí tu mensaje" aria-label="Mensaje"></textarea><button type="button" class="b pri" id="ch-send">Enviar</button></div></div>';
 }
-$("#ath").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.taopen){A.taOpen=A.taOpen||{};A.taOpen[d.dataset.taopen]=d.open;}},true);
+$("#ath").addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.taopen){A.taOpen=A.taOpen||{};A.taOpen[d.dataset.taopen]=d.open;}else if(d&&d.dataset&&d.dataset.opk){A.opn=A.opn||{};A.opn[d.dataset.opk]=d.open;}},true);
 $("#ath").addEventListener("click",function(e){
   var vs=e.target.closest("[data-vacseg]");
   if(vs){A.vacSel=+vs.dataset.vacseg;var tp=$("#ath-top");if(tp){tp.innerHTML=athTop();var d=tp.querySelector(".vacdet");if(d)d.classList.add("vacin");var nb=tp.querySelector('[data-vacseg="'+A.vacSel+'"]');if(nb)nb.focus({preventScroll:true});}return;}
   var vg=e.target.closest("[data-vacgo]");
   if(vg&&vg.dataset.vacgo==="ath-tareas"){A.taOpen=A.taOpen||{};(A.ta||[]).forEach(function(t){if(t.fecha<=A.fecha&&!t.hecha)A.taOpen[t.id]=true;});var tt=$("#ath-tareas");if(tt)tt.innerHTML=athTareasHtml();}
+  if(vg&&vg.dataset.vacgo==="ath-gym"){A.tab="gym";renderAth();window.scrollTo(0,0);return;}
   if(vg){var tg=document.getElementById(vg.dataset.vacgo);if(tg)tg.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}
 });
 $("#ath").addEventListener("click",function(e){
@@ -3357,21 +3447,25 @@ function syncRank(){
     });
   },2500);
 }
+function rkOl(c,myId){
+  var h="<ol>";
+    c.top.forEach(function(x){h+='<li class="p'+x.r+(x.id===myId?' me':'')+'"><span class="rkn">'+x.r+'</span><span class="rkname">'+esc(x.n)+(x.id===myId?' (vos)':'')+(x.alt!=null||x.tc!=null?'<br><small class="muted">'+(x.alt!=null?esc(num(x.alt))+' cm':'')+(x.alt!=null&&x.tc!=null?' en ':'')+(x.tc!=null?esc(num(x.tc))+' ms de contacto':'')+'</small>':'')+'</span><b>'+esc(num(x.v))+' <small>'+esc(c.unit)+'</small></b></li>';});
+  return h+"</ol>";
+}
+function rkNota(R){return '<p class="small muted">Tests: última medición de la temporada '+esc(String(R.tem||""))+' (desde el 1 de diciembre); el IMTP se divide por el peso de la misma evaluación (o el último de los 90 días anteriores). Entrenamientos: presentes de los últimos 30 días. Actualizado el '+esc(fechaCorta(R.upd))+'.</p>';}
 function rankHtml(R,catId,myId,pick){
   var cc=R&&R.cats&&R.cats[catId];
   if(!cc||!cc.comps.length)return '<p class="muted">Todavía no hay resultados para armar las competencias'+(pick?' de esta categoría':'')+'. Aparecen cuando se cargan tests o asistencias.</p>';
   var h=(cc.grupo?'<p class="small muted">Compiten juntas: '+esc(cc.grupo)+'.</p>':'')+'<div class="ranks">';
   cc.comps.forEach(function(c){
-    h+='<div class="rk"><span class="rkt">'+esc(c.name)+'</span><ol>';
-    c.top.forEach(function(x){h+='<li class="p'+x.r+(x.id===myId?' me':'')+'"><span class="rkn">'+x.r+'</span><span class="rkname">'+esc(x.n)+(x.id===myId?' (vos)':'')+(x.alt!=null||x.tc!=null?'<br><small class="muted">'+(x.alt!=null?esc(num(x.alt))+' cm':'')+(x.alt!=null&&x.tc!=null?' en ':'')+(x.tc!=null?esc(num(x.tc))+' ms de contacto':'')+'</small>':'')+'</span><b>'+esc(num(x.v))+' <small>'+esc(c.unit)+'</small></b></li>';});
-    h+='</ol>';
+    h+='<div class="rk"><span class="rkt">'+esc(c.name)+'</span>'+rkOl(c,myId);
     if(c.more)h+='<span class="small muted">y '+c.more+' más empatadas</span>';
     var me=myId&&cc.pos[myId]&&cc.pos[myId][c.id];
     if(myId&&me&&me[0]>3)h+='<span class="rkme">Vos: puesto '+me[0]+' de '+me[1]+' ('+esc(num(me[2]))+' '+esc(c.unit)+')</span>';
     else if(myId&&!me)h+='<span class="rkme">Todavía no tenés registro en esta.</span>';
     h+='</div>';
   });
-  return h+'</div><p class="small muted">Tests: última medición de la temporada '+esc(String(R.tem||""))+' (desde el 1 de diciembre); el IMTP se divide por el peso de la misma evaluación (o el último de los 90 días anteriores). Entrenamientos: presentes de los últimos 30 días. Actualizado el '+esc(fechaCorta(R.upd))+'.</p>';
+  return h+'</div>'+rkNota(R);
 }
 var backfilled=false;
 function backfill(){if(backfilled||!S.config||!canWrite)return;backfilled=true;
@@ -3940,27 +4034,32 @@ $("#sec-tarea").addEventListener("click",function(e){
 var A={info:null,fecha:"",ans:{},done:false,edit:false,rpe:{},rt:"gimnasio",rv:null,rm:"",rmsg:"",pub:null,hw:null,hr:null,gym:null,gsel:null,gv:null,gm:"",gmsg:"",ta:null,taf:{}};
 var RT=[["gimnasio","Gimnasio"],["hockey","Hockey"]];
 function rpeEmo(v){return "";}
+/* Secciones plegables de la pantalla de la jugadora: recuerdan si las abrió o cerró */
+function opn(k,def){var o=A.opn||{};return o[k]==null?!!def:o[k];}
+function plg(k,def,tit,chip,ok){return '<details class="editor athbox plg" data-opk="'+k+'"'+(opn(k,def)?' open':'')+'><summary><h3>'+tit+'</h3>'+(chip?'<span class="plgc'+(ok?' ok':'')+'">'+chip+'</span>':'')+'</summary><div class="plgb">';}
 var RL=["Reposo","Muy muy fácil","Fácil","Moderado","Algo duro","Duro","Duro","Muy duro","Muy duro","Casi máximo","Máximo"];
 function selRpe(t){A.rt=t;var d=A.rpe[t];A.rv=d?d.rpe:null;A.rm=d&&d.min!=null?String(d.min):"";}
 function rpeHtml(){
-  var h='<div><h2>Intensidad del entrenamiento</h2><p class="muted">Al terminar cada entrenamiento, ya sea de gimnasio o de hockey, marcá qué tan duro lo sentiste. 0 es reposo y 10 es el esfuerzo máximo.</p></div><div class="editor athbox">';
-  h+='<div class="rtype" role="group" aria-label="Tipo de entrenamiento">';
-  RT.forEach(function(t){h+='<button type="button" data-rt="'+t[0]+'" aria-pressed="'+(A.rt===t[0])+'">'+t[1]+(A.rpe[t[0]]?' ✓':'')+'</button>';});
-  h+='</div>';
+  var gym=A.tab==="gym",env=RT.filter(function(t){return A.rpe[t[0]]&&(!gym||t[0]==="gimnasio");});
+  var h=plg(gym?"rpeg":"rpe",gym||A.done,gym?'RPE del gimnasio':'RPE de hoy',env.length?env.map(function(t){return (gym?'':t[1]+' ')+esc(A.rpe[t[0]].rpe);}).join(" · ")+' ✓':'Cargar',env.length);
+  if(!gym){
+    h+='<div class="rtype" role="group" aria-label="Tipo de entrenamiento">';
+    RT.forEach(function(t){h+='<button type="button" data-rt="'+t[0]+'" aria-pressed="'+(A.rt===t[0])+'">'+t[1]+(A.rpe[t[0]]?' ✓':'')+'</button>';});
+    h+='</div>';
+  }
   var hecho=A.rpe[A.rt];
   if(hecho){
-    h+='<div class="rlock"><b>Ya enviaste el RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+' de hoy.</b><span>RPE '+esc(hecho.rpe)+(hecho.min?' × '+esc(hecho.min)+' min = <b>'+(hecho.rpe*hecho.min)+' UA</b>':'')+'</span><span class="small muted">🔒 No se puede cambiar. Si te equivocaste, avisale a tu preparador físico.</span></div>';
-    if(!RT.every(function(t){return A.rpe[t[0]];}))h+='<p class="small muted">Si hoy también hiciste '+(A.rt==="hockey"?'gimnasio':'hockey')+', tocá arriba «'+(A.rt==="hockey"?'Gimnasio':'Hockey')+'» para cargarlo.</p>';
-    return h+'</div>';
+    h+='<div class="rlock"><b>Ya enviaste el RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+' de hoy.</b><span>RPE '+esc(hecho.rpe)+(hecho.min?' × '+esc(hecho.min)+' min = <b>'+(hecho.rpe*hecho.min)+' UA</b>':'')+'</span><span class="small muted">No se puede cambiar. Si te equivocaste, avisale a tu preparador físico.</span></div>';
+    return h+'</div></details>';
   }
-  h+='<div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
+  h+='<p class="small muted">Al terminar, marcá qué tan duro lo sentiste: 0 es reposo y 10 el esfuerzo máximo.</p><div class="rscale" role="group" aria-label="Esfuerzo percibido de 0 a 10">';
   for(var i=0;i<=10;i++)h+='<button type="button" class="r'+i+'" data-rpe="'+i+'" aria-pressed="'+(A.rv===i)+'">'+i+'</button>';
   h+='</div><div class="rlab" id="rpe-lab">'+(A.rv==null?'':A.rv+': '+RL[A.rv])+'</div>'+
-     '<label class="f" style="max-width:220px"><span>Duración en minutos</span><input type="text" inputmode="numeric" id="rpe-min" value="'+esc(A.rm)+'" placeholder="Por ejemplo 60"></label>'+
+     '<div class="envio"><label class="f"><span>Minutos</span><input type="text" inputmode="numeric" id="rpe-min" value="'+esc(A.rm)+'" placeholder="Ej. 60"></label>'+
+     '<button type="button" class="b pri" id="rpe-send">Enviar RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+'</button></div>'+
      '<span class="small low" id="rpe-err" role="alert">'+esc(A.rmsg)+'</span>'+
-     '<p class="small muted">Revisá antes de enviar: una vez enviado no se puede cambiar.</p>'+
-     '<div><button type="button" class="b pri" id="rpe-send" style="padding:12px 28px;font-size:1rem">Enviar RPE de '+(A.rt==="hockey"?'hockey':'gimnasio')+'</button></div>';
-  return h+'</div>';
+     '<p class="small muted">Una vez enviado no se puede cambiar.</p>';
+  return h+'</div></details>';
 }
 function sendRpe(){
   var err=$("#rpe-err");if(A.rpe[A.rt])return;
@@ -3976,22 +4075,30 @@ function sendRpe(){
   },function(){b.disabled=false;b.textContent="Enviar";err.textContent="No se pudo enviar. Revisá tu conexión y probá de nuevo.";});
 }
 function loadAthExtra(){
-  var up=function(){var t=$("#ath-top"),e=$("#ath-evo"),m=$("#ath-tests");if(t)t.innerHTML=athTop();if(e)e.innerHTML=athEvo();if(m)m.innerHTML=misTests();};
+  var up=function(){var t=$("#ath-top"),e=$("#ath-evo"),m=$("#ath-tests");if(t)t.innerHTML=athTop();if(e)e.innerHTML=athEvo();if(m)m.innerHTML=misTests();upAthGym();};
   var q=function(c,d0){return db.collection("atletas/"+me+"/"+c).where("fecha",">=",d0).where("fecha","<=",A.fecha).get().then(function(sn){return sn.docs.map(function(x){return x.data();});},function(){return [];});};
-  db.doc("plan/publico").get().then(function(sn){A.pub=sn.exists?sn.data():null;},function(){A.pub=null;}).then(function(){up();if(A.tab!=="tests"&&!$("#ath .pushc")&&pushCard())renderAth();pushRefrescar();pushModal();});
+  db.doc("plan/publico").get().then(function(sn){A.pub=sn.exists?sn.data():null;},function(){A.pub=null;}).then(function(){A.pubOk=true;up();if((!A.tab||A.tab==="hoy")&&!$("#ath .pushc")&&pushCard())renderAth();pushRefrescar();pushModal();});
   db.doc("plan/ranking").get().then(function(sn){A.rank=sn.exists?sn.data():null;},function(){A.rank=null;}).then(function(){var r=$("#ath-rank");if(r)r.innerHTML=athRank();var m=$("#ath-tests");if(m)m.innerHTML=misTests();});
   q("wellness",dPlus(A.fecha,-27)).then(function(r){A.hw=r;up();});
   q("rpe",dPlus(lunesDe(A.fecha),-7)).then(function(r){A.hr=r;up();});
 }
 function athRank(){
-  if(!A.rank||!A.info.cat||!A.rank.cats||!A.rank.cats[A.info.cat])return "";
-  return '<div><h2>Competencias'+(A.rank.cats[A.info.cat].grupo?'':' de tu categoría')+'</h2></div>'+rankHtml(A.rank,A.info.cat,A.info.player,false);
+  var cc=A.rank&&A.info.cat&&A.rank.cats&&A.rank.cats[A.info.cat],my=A.info.player;if(!cc||!cc.comps.length)return "";
+  var h='<div class="editor athbox crk"><h3>Competencias</h3>'+(cc.grupo?'<p class="small muted">'+esc(cc.grupo)+'. Tocá una para ver el podio.</p>':'<p class="small muted">Tocá una para ver el podio.</p>');
+  cc.comps.forEach(function(c){
+    var fijo=COMPS.some(function(x){return x[0]===c.id;}),corto=fijo?c.name.replace(/\s*\(.*\)$/,""):c.name;
+    var me=(cc.pos[my]||{})[c.id],n1=Object.keys(cc.pos).filter(function(k){var q=cc.pos[k][c.id];return q&&q[0]===1;}).length,t=c.top[0];
+    h+='<details class="crd" data-opk="rk-'+esc(c.id)+'"'+(opn("rk-"+c.id)?' open':'')+'><summary><span class="crt"><b>'+esc(corto)+'</b><span class="small muted">'+(n1>1?n1+' empatadas en el 1.°':'1.ª '+esc(t.n))+' · '+esc(num(t.v))+(c.unit?' '+esc(c.unit):'')+'</span></span>'+
+       '<span class="plgc'+(me&&me[0]<=3?' ok':'')+'">'+(me?'Vos '+me[0]+'.° de '+me[1]:'Sin registro')+'</span></summary><div class="crb">'+(corto!==c.name?'<span class="small muted">'+esc(c.name)+'</span>':'')+rkOl(c,my)+
+       (c.more?'<span class="small muted">y '+c.more+' más empatadas</span>':'')+(me&&me[0]>3?'<span class="small">Tu marca: <b>'+esc(num(me[2]))+(c.unit?' '+esc(c.unit):'')+'</b></span>':'')+'</div></details>';
+  });
+  return h+'<details class="crn" data-opk="rkn"'+(opn("rkn")?' open':'')+'><summary class="small">Cómo se calcula</summary>'+rkNota(A.rank)+'</details></div>';
 }
 /* Cartel de vacaciones interactivo: cuenta regresiva a la vuelta y la tarea de vacaciones como una tira de días que se tocan */
 function vacAthHtml(c){
   var ts=(A.ta||[]).filter(function(t){return t.prog;}).sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0;});
   var hoy=A.fecha,hechas=ts.filter(function(t){return t.hecha;}).length;
-  var h='<div class="mibox vacbox"><span class="lab">Receso de verano</span><b class="big">¡Felices vacaciones!</b><span>'+esc(vacMsg(c))+'</span>';
+  var h='<div class="mibox vacbox"><b class="big">¡Felices vacaciones!</b><span class="small">'+esc(vacMsg(c))+'</span>';
   if(ts.length){
     if(A.vacSel==null||!ts[A.vacSel]){var i=-1;ts.some(function(t,k){if(t.fecha>=hoy){i=k;return true;}return false;});A.vacSel=i<0?ts.length-1:i;}
     h+='<div class="vact"><div class="vacth"><b>Tu tarea de vacaciones</b><span>'+(hechas===ts.length?'¡La completaste toda!':'Hiciste '+hechas+' de '+ts.length)+'</span></div>'+
@@ -4001,8 +4108,8 @@ function vacAthHtml(c){
       h+='<button type="button" class="vs vs-'+st+'" data-vacseg="'+i+'" aria-pressed="'+(i===A.vacSel)+'" aria-label="'+esc(largo(d)+": "+(t.titulo||"Tarea"))+'"><b>'+d.getDate()+'</b><small>'+MES[d.getMonth()]+'</small></button>';
     });
     var t=ts[A.vacSel],est=t.hecha?'La hiciste':t.fecha===hoy?'Es para hoy':t.fecha<hoy?'Quedó pendiente: todavía la podés hacer':'Todavía no llegó';
-    h+='</div><div class="vacdet" aria-live="polite"><b>'+esc(cap(largo(dLoc(t.fecha))))+'</b><span>'+esc(t.titulo||"Tarea")+'</span><span class="vacest">'+esc(est)+'</span>'+
-       (t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+
+    h+='</div><div class="vacdet" aria-live="polite"><span><b>'+esc(cap(largo(dLoc(t.fecha))))+':</b> '+esc(t.titulo||"Tarea")+'</span><span class="vacest">'+esc(est)+'</span>'+
+       ((t.texto||t.nota)?'<details data-opk="vt"'+(opn("vt")?' open':'')+'><summary>Ver qué hay que hacer</summary>'+(t.texto?'<p class="tatxt vactxt">'+esc(t.texto)+'</p>':'')+(t.nota?'<p class="tanotaath vactxt"><b>Para vos:</b> '+esc(t.nota)+'</p>':'')+'</details>':'')+
        ((t.fecha<=hoy&&!t.hecha)?'<button type="button" class="b vacgo" data-vacgo="ath-tareas">Marcarla como hecha</button>':'')+'</div></div>';
   }
   if(A.info&&((A.info.fdc&&A.info.fdc.t)||fdcEqCat()))h+='<button type="button" class="b vacgo" data-vacgo="ath-gym">Ir al gimnasio</button>';
@@ -4020,20 +4127,20 @@ function athTop(){
   });
   h+='<span><b>Próximo partido:</b> '+(prox?esc(largo(dLoc(prox.f)))+(prox.p.nota?' ('+esc(prox.p.nota)+')':''):'todavía no hay ninguno cargado')+'</span>';
   var ds=DAYS.filter(function(d){return hs[d[0]];});
-  if(ds.length){h+='<div class="kv">';ds.forEach(function(d){h+='<span>'+d[1]+'</span><span>'+esc(hs[d[0]])+'</span>';});h+='</div>';}
+  if(ds.length){h+='<div class="hsem">';ds.forEach(function(d){h+='<span'+(d[0]===dk?' class="hoy"':'')+'><b>'+d[1].slice(0,3)+'</b> '+esc(hs[d[0]])+'</span>';});h+='</div>';}
   return h+'</div>';
 }
 function athEvo(){
-  var h="",c=A.pub;
+  var h="",uas="";
   if(A.hw){
     var pts=A.hw.slice().sort(function(a,b){return a.fecha<b.fecha?-1:1;}).map(function(d){return {x:fechaCorta(d.fecha).replace(/ \d{4}$/,""),v:wTotal(d)};}).filter(function(x){return x.v!=null;});
     if(pts.length>=2){var av=pts.reduce(function(a,b){return a+b.v;},0)/pts.length;h+=chartCard("Tu wellness","total de 25",pts,av,"Tu promedio");}
   }
   if(A.hr&&A.hr.length){
-    var lun=lunesDe(A.fecha),sa=0,sb=0;A.hr.forEach(function(d){var k=cargaDe(d);if(k==null)return;if(d.fecha>=lun)sa+=k;else sb+=k;});
+    var lun=lunesDe(A.fecha),sa=0,sb=0;A.hr.forEach(function(d){var k=cargaDe(d);if(k==null)return;if(d.fecha>=lun)sa+=k;else sb+=k;});uas=sa+' UA esta semana';
     h+='<div class="chartc"><span class="ct">Tu carga de entrenamiento <small>UA = RPE × minutos</small></span><div class="kv"><span>Esta semana</span><b>'+sa+' UA</b><span>Semana pasada</span><b>'+sb+' UA</b></div></div>';
   }
-  return '<div><h2>Tu evolución</h2></div>'+(h?'<div class="charts" style="max-width:860px">'+h+'</div>':'<p class="muted">Acá vas a ver tu evolución a medida que completes el wellness y cargues tus entrenamientos. Tus tests están en «Mis tests».</p>');
+  return plg("evo",false,'Tu evolución',uas||'Ver')+(h?'<div class="charts">'+h+'</div>':'<p class="muted">Acá vas a ver tu evolución a medida que completes el wellness y cargues tus entrenamientos. Tus tests están en «Mis tests».</p>')+'</div></details>';
 }
 var RG={code:"",data:null,cat:"",pid:"",msg:""};
 function regStart(){$("#notice").hidden=true;$("#app").hidden=true;$("#ath").hidden=true;$("#reg").hidden=false;regRender();}
@@ -4112,37 +4219,40 @@ function renderAth(){
   var el=$("#ath");$("#notice").hidden=true;$("#app").hidden=true;el.hidden=false;
   var nombre=String(A.info.apodo||"").trim()||pila(A.info.nombre);
   var hoy=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
-  var h='<div><h2 class="hola">'+(nombre?'Hola, '+esc(nombre):'Wellness de hoy')+'</h2><p class="muted">'+esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))+'</p></div><div id="ath-top">'+athTop()+'</div><div id="ath-tareas" style="display:flex;flex-direction:column;gap:12px">'+athTareasHtml()+'</div><div class="editor athbox"><div class="wlh"><h3>Wellness de hoy</h3>'+(A.done?'<span class="small muted">Enviado</span>':'')+'</div>';
+  var h='<div class="holah"><h2 class="hola">'+(nombre?'Hola, '+esc(nombre):'Wellness de hoy')+'</h2><p class="muted">'+esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))+'</p></div><div id="ath-top">'+athTop()+'</div><div id="ath-tareas">'+athTareasHtml()+'</div>';
+  var wt=A.done?wTotal(A.ans):null;
+  h+=plg("wl",!A.done,'Wellness de hoy',A.done?(wt==null?'Enviado ✓':wt+' / 25 ✓'):'Pendiente',A.done);
   if(A.done){
     var t=wTotal(A.ans);
-    h+='<p style="margin:0;font-weight:700">Ya lo completaste hoy. ¡Gracias!</p><div class="sum">';
+    h+='<div class="sum">';
     WQ.forEach(function(q){h+='<span>'+q[1]+'</span><b>'+esc(A.ans[q[0]])+' / 5</b>';});
     if(A.ans.horas!=null&&A.ans.horas!=="")h+='<span>Horas de sueño</span><b>'+esc(num(A.ans.horas))+'</b>';
     h+='<span>Total</span><b>'+(t==null?"–":t)+' / 25</b></div>';
     if(notaTxt(A.ans))h+='<p class="small muted">'+esc(notaTxt(A.ans))+'</p>';
     h+='<p class="small muted">Ya quedó enviado y no se puede cambiar. Si te equivocaste, avisale a tu preparador físico.</p>';
   }else{
-    h+='<p class="muted">Respondé cómo estás hoy. 1 es lo peor y 5 lo mejor.</p>';
+    h+='<p class="small muted">1 es lo peor y 5 lo mejor.</p>';
     WQ.forEach(function(q){
       h+='<div class="wq"><span class="qt"><span class="qi" aria-hidden="true">'+WICO[q[0]]+'</span>'+q[1]+'</span><div class="scale" role="group" aria-label="'+q[1]+'">';
       for(var i=1;i<=5;i++)h+='<button type="button" class="s'+i+'" data-q="'+q[0]+'" data-v="'+i+'" aria-pressed="'+(+A.ans[q[0]]===i)+'"><span class="fc" aria-hidden="true">'+WFACE[i]+'</span>'+i+'</button>';
       h+='</div><div class="ends"><span>'+q[2]+'</span><span>'+q[3]+'</span></div></div>';
     });
-    h+='<div class="wq"><span class="qt">¿Dónde te duele? <span class="small muted" style="font-family:var(--body);font-weight:400">(opcional, podés marcar varias)</span></span><div class="zonas" role="group" aria-label="Zonas con dolor">';
+    var nz=(A.ans.zonas||[]).length;
+    h+='<details class="znd" data-opk="zn"'+(opn("zn",nz)?' open':'')+'><summary><b>¿Te duele algo?</b> <span class="small muted" id="zn-n">'+(nz?nz+(nz>1?' zonas marcadas':' zona marcada'):'Tocá para marcar dónde')+'</span></summary><div class="zonas" role="group" aria-label="Zonas con dolor">';
     ZONAS.forEach(function(z){h+='<button type="button" data-z="'+esc(z)+'" aria-pressed="'+((A.ans.zonas||[]).indexOf(z)>=0)+'">'+esc(z)+'</button>';});
-    h+='</div></div>';
-    h+='<label class="f" style="max-width:200px"><span>Horas de sueño</span><input type="text" inputmode="decimal" id="ath-horas" value="'+esc(A.ans.horas!=null?num(A.ans.horas):"")+'" placeholder="Por ejemplo 7,5"></label>'+
-       '<label class="f"><span>Comentario (opcional)</span><textarea id="ath-nota" maxlength="500">'+esc(A.ans.nota||"")+'</textarea></label>'+
+    h+='</div></details>';
+    h+='<div class="wfin"><label class="f"><span>Horas de sueño</span><input type="text" inputmode="decimal" id="ath-horas" value="'+esc(A.ans.horas!=null?num(A.ans.horas):"")+'" placeholder="Ej. 7,5"></label>'+
+       '<label class="f"><span>Comentario (opcional)</span><textarea id="ath-nota" rows="1" maxlength="500">'+esc(A.ans.nota||"")+'</textarea></label></div>'+
        '<span class="small low" id="ath-err" role="alert"></span>'+
-       '<p class="small muted">Revisá antes de enviar: una vez enviado no se puede cambiar.</p>'+
-       '<div><button type="button" class="b pri" id="ath-send" style="padding:12px 28px;font-size:1rem">Enviar</button></div>';
+       '<div class="envio"><button type="button" class="b pri" id="ath-send">Enviar</button><span class="small muted">Una vez enviado no se puede cambiar.</span></div>';
   }
   var inst=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   var nCh=CHA.doc&&CHA.doc.sinAt||0;
-  var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(A.tab!=="tests"&&A.tab!=="chat")+'">Hoy</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button><button type="button" role="tab" data-atab="chat" aria-selected="'+(A.tab==="chat")+'">💬 Profe <span class="chb"'+(nCh?'':' hidden')+'>'+nCh+'</span></button></div>';
+  var tabs='<div class="atabs" role="tablist"><button type="button" role="tab" data-atab="hoy" aria-selected="'+(!A.tab||A.tab==="hoy")+'">Hoy</button><button type="button" role="tab" data-atab="gym" aria-selected="'+(A.tab==="gym")+'">Gimnasio</button><button type="button" role="tab" data-atab="tests" aria-selected="'+(A.tab==="tests")+'">Mis tests</button><button type="button" role="tab" data-atab="chat" aria-selected="'+(A.tab==="chat")+'">Profe <span class="chb"'+(nCh?'':' hidden')+'>'+nCh+'</span></button></div>';
   if(A.tab==="chat"){el.innerHTML=tabs+athChatHtml();chScroll();if(nCh)db.doc("chats/"+me).set({sinAt:0},{merge:true}).catch(function(){});return;}
   if(A.tab==="tests"){el.innerHTML=tabs+'<div id="ath-tests" style="display:flex;flex-direction:column;gap:14px">'+misTests()+'</div>';return;}
-  el.innerHTML=tabs+pushCard()+h+'</div>'+rpeHtml()+gAthHtml()+'<div id="ath-rank" style="display:flex;flex-direction:column;gap:12px">'+athRank()+'</div><div id="ath-evo" style="display:flex;flex-direction:column;gap:12px">'+athEvo()+'</div>'+'';
+  if(A.tab==="gym"){if(A.rt!=="gimnasio"){selRpe("gimnasio");A.rmsg="";}el.innerHTML=tabs+gAthHtml()+rpeHtml();return;}
+  el.innerHTML=tabs+pushCard()+h+'</div></details>'+rpeHtml()+'<div id="ath-rank">'+athRank()+'</div><div id="ath-evo">'+athEvo()+'</div>';
 }
 /* ---------- Recordatorio por notificación (jugadora) ---------- */
 function pushIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}
@@ -4334,7 +4444,7 @@ function sendAth(){
   if(!isNaN(hs)&&hs>=0&&hs<=24)doc.horas=hs;
   var b=$("#ath-send");b.disabled=true;b.textContent="Enviando…";err.textContent="";
   db.doc("atletas/"+me+"/wellness/"+A.fecha).set(doc).then(function(){
-    A.ans=doc;A.done=true;A.edit=false;
+    A.ans=doc;A.done=true;A.edit=false;A.opn={};
     if(A.hw){A.hw=A.hw.filter(function(d){return d.fecha!==doc.fecha;});A.hw.push(doc);}
     renderAth();
   },function(){b.disabled=false;b.textContent="Enviar";err.textContent="No se pudo enviar. Revisá tu conexión y probá de nuevo.";});
@@ -4352,6 +4462,7 @@ $("#ath").addEventListener("click",function(e){
   }else if(b.dataset.z){
     var zs=A.ans.zonas=(A.ans.zonas||[]).slice(),zi=zs.indexOf(b.dataset.z);
     if(zi>=0)zs.splice(zi,1);else zs.push(b.dataset.z);b.setAttribute("aria-pressed",String(zi<0));
+    var zn=$("#zn-n");if(zn)zn.textContent=zs.length?zs.length+(zs.length>1?" zonas marcadas":" zona marcada"):"Tocá para marcar dónde";
   }else if(b.id==="ath-edit"){A.edit=true;renderAth();}
   else if(b.id==="ath-send")sendAth();
   else if(b.dataset.rt){selRpe(b.dataset.rt);A.rmsg="";renderAth();}
@@ -4378,7 +4489,7 @@ function athTareasHtml(){
   if(A.taErr)return '<div class="editor athbox"><h3>Tarea</h3><p class="small low">No se pudieron cargar tus tareas. Cerrá la app y volvé a abrirla; si sigue pasando, avisale al profe.</p></div>';
   var ls=(A.ta||[]).filter(function(t){return (!t.fecha||t.fecha<=A.fecha)&&(!t.hecha||t.hechaEl===A.fecha);});
   if(!ls.length)return "";
-  var h='<div><h2>Tarea</h2><p class="muted">Trabajo para hacer por tu cuenta. Cuando lo termines, marcalo y cargá qué tan duro lo sentiste.</p></div>';
+  var h=(A.pub&&A.pub.vacaciones==="si"?'':'<h3>Tarea</h3>');
   ls.forEach(function(t){
     var f=A.taf[t.id]||{};
     var cuando=t.prog?(t.fecha===A.fecha?'Para hoy':'Para el '+largo(dLoc(t.fecha))):'Del entrenamiento del '+largo(dLoc(t.fecha));
@@ -4849,17 +4960,19 @@ function fdcAthHtml(f){
   /* con invitación propia va directo a crear su cuenta, sin depender del link del equipo ni de su pausa;
      sin invitación (o si la suya ya no sirve: estado "") va al link del equipo y elige su nombre */
   var st=FDCst[f.t],eqp=(A.pub&&A.pub.fdcEq)||f.e||"",propia=!!f.t&&st!=="",link=propia?fdcInv(f.t):eqp?fdcInv("",eqp):"";
-  var h='<div><h2>Tu gimnasio</h2><p class="muted">Tu rutina de gimnasio está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos de cada serie.</p></div><div class="hoybox" style="gap:10px">';
+  var h='<div><h2>Tu gimnasio</h2><p class="small muted">Tu rutina está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos.</p></div><div class="hoybox" style="gap:10px">';
   if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
   else if(!link)h+='<b>Falta tu invitación</b><span class="small">Avisale al profe para que te mande una nueva.</span>';
   else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(propia?'':'elegí tu nombre, ')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
     '<div class="row"><a class="b pri" style="text-decoration:none" href="'+link+'" target="_blank" rel="noopener">Activar mi gimnasio</a></div>';
   return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
 }
-function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner();}
+function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner()||gAthVacio();}
+/* Sin rutina en Fuerza de Calidad: la solapa lo dice en vez de quedar en blanco */
+function gAthVacio(){return '<div class="hoybox"><b>Tu gimnasio</b><span class="small muted">'+(A.pubOk?'Todavía no tenés rutina de gimnasio. Cuando el profe te la asigne, la vas a ver acá.':'Cargando…')+'</span></div>';}
 function gAthDoc(id){return (A.gym||[]).filter(function(d){return d.id===id;})[0]||null;}
 function gOpen(id){var d=gAthDoc(id);A.gsel=id;A.gv=d&&d.rpe!=null?d.rpe:null;A.gm=d&&d.min?String(d.min):"";A.gmsg="";}
-function gAthHtml(){return '<div id="ath-gym" style="display:flex;flex-direction:column;gap:12px">'+gAthInner()+'</div>';}
+function gAthHtml(){return '<div id="ath-gym" style="display:flex;flex-direction:column;gap:12px">'+(gAthInner()||gAthVacio())+'</div>';}
 function gLast(d,x){
   var k=exKey(x.n),best=null;
   (A.gym||[]).forEach(function(o){
