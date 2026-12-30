@@ -4483,17 +4483,18 @@ function fdcStaffHtml(){
   var h='<div class="hoybox" id="fdc-box" style="gap:10px"><b>Asignar rutinas</b><span class="small">Las rutinas de gimnasio se arman y se asignan en Fuerza de Calidad: armalas en la Biblioteca y asignalas al equipo (o a una jugadora) desde el Calendario. Cada jugadora las ve en su cuenta de Fuerza de Calidad, carga los kilos y el esfuerzo.</span>'+
     '<a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'#/calendario/equipos" target="_blank" rel="noopener">Asignar rutinas en Fuerza de Calidad</a>';
   if(ids.length){
-    var ok=0,pend=[],falta=false;
-    ids.forEach(function(id){var t=P[id].fdc.t,e=FDCst[t];if(e==null){falta=true;fdcEstado(t,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});}else if(e==="aceptada")ok++;else pend.push(P[id].name||"");});
+    var ok=0,pend=[],mala=[],falta=false;
+    ids.forEach(function(id){var t=P[id].fdc.t,e=FDCst[t];if(e==null){falta=true;fdcEstado(t,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});}else if(e==="aceptada")ok++;else if(e==="")mala.push(P[id].name||"");else pend.push(P[id].name||"");});
     h+='<span class="small">'+(falta?'Revisando quién ya activó su cuenta…':ok+' de '+ids.length+' jugadoras ya activaron su cuenta (cada una lo hace desde su pantalla en esta app).')+'</span>';
+    if(!falta&&mala.length)h+='<details><summary class="small">Su invitación ya no sirve: entran por el link del equipo ('+mala.length+')</summary><p class="small muted">'+mala.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
     if(!falta&&pend.length)h+='<details><summary class="small">Faltan activar ('+pend.length+')</summary><p class="small muted">'+pend.sort(function(a,b){return a.localeCompare(b,"es");}).map(esc).join(", ")+'</p></details>';
   }
   if(canWrite){var eq=(S.config||{}).fdcEq||"";
     if(eq){fdcRegistro(eq,function(){var b=$("#fdc-box");if(b)b.outerHTML=fdcStaffHtml();});var rg=FDCreg[eq];
-      h+='<span class="small" role="status"><b>Registro: '+({abierto:'abierto',pausa:'en pausa',no:'el link no sirve más'}[rg]||(rg==="error"?'no se pudo revisar':'revisando…'))+'</b>'+
-        ({abierto:'. Las jugadoras ya pueden crear su cuenta.',pausa:'. Ven «Próximamente». Se abre en Fuerza de Calidad: Alumnos → Invitar con un link → Abrir el registro.',no:'. Copiá el nuevo en Fuerza de Calidad y pegalo acá abajo.'}[rg]||'')+'</span>';}
+      h+='<span class="small" role="status"><b>Link del equipo: '+({abierto:'abierto',pausa:'en pausa',no:'el link no sirve más'}[rg]||(rg==="error"?'no se pudo revisar':'revisando…'))+'</b>'+
+        ({abierto:'. Las que no tienen invitación propia ya pueden crear su cuenta.',pausa:'. Las que tienen invitación propia pueden activar igual; las demás ven «Próximamente». Se abre en Fuerza de Calidad: Alumnos → Invitar con un link → Abrir el registro.',no:'. Copiá el nuevo en Fuerza de Calidad y pegalo acá abajo.'}[rg]||'')+'</span>';}
     h+='<label class="small" for="fdc-eq"><b>Link del equipo</b></label><input id="fdc-eq" type="url" autocomplete="off" placeholder="Pegá acá el link del equipo" value="'+(eq?esc(FDC_URL+"#/equipo/"+eq):'')+'">'+
-      '<span class="small muted" id="fdc-eq-msg">'+(eq?'Listo: al tocar «Activar mi gimnasio», cada jugadora elige su nombre de la lista.':'Copialo en Fuerza de Calidad, en Alumnos → Invitar con un link. Con el link cargado, cada jugadora elige su nombre de la lista.')+'</span>';}
+      '<span class="small muted" id="fdc-eq-msg">'+(eq?'Lo usan las jugadoras sin invitación propia: eligen su nombre de la lista.':'Copialo en Fuerza de Calidad, en Alumnos → Invitar con un link. Lo usan las jugadoras sin invitación propia.')+'</span>';}
   return h+'</div>';
 }
 function fdcEqGuardar(v){
@@ -4845,14 +4846,14 @@ function fdcRegistro(e,cb){
     .then(function(r){return r.ok?r.json():r.status===404?{no:1}:Promise.reject();}).then(function(j){var f=j.fields||{};FDCreg[e]=j.no?"no":(f.pronto&&f.pronto.booleanValue)?"pausa":"abierto";cb();},function(){FDCreg[e]="error";cb();});
 }
 function fdcAthHtml(f){
-  /* siempre por el link del equipo: si en Fuerza de Calidad el registro está en pausa, ven «Próximamente» y no se pueden registrar */
-  var eqp=f.e||(A.pub&&A.pub.fdcEq)||"";if(eqp&&!f.e){f=Object.assign({},f,{e:eqp});}
-  var st=FDCst[f.t];
+  /* con invitación propia va directo a crear su cuenta, sin depender del link del equipo ni de su pausa;
+     sin invitación (o si la suya ya no sirve: estado "") va al link del equipo y elige su nombre */
+  var st=FDCst[f.t],eqp=(A.pub&&A.pub.fdcEq)||f.e||"",propia=!!f.t&&st!=="",link=propia?fdcInv(f.t):eqp?fdcInv("",eqp):"";
   var h='<div><h2>Tu gimnasio</h2><p class="muted">Tu rutina de gimnasio está en la app Fuerza de Calidad: ahí ves cada ejercicio con su video y cargás los kilos de cada serie.</p></div><div class="hoybox" style="gap:10px">';
   if(st==="aceptada")h+='<b>Tu cuenta ya está activada.</b><a class="b pri" style="align-self:flex-start;text-decoration:none" href="'+FDC_URL+'" target="_blank" rel="noopener">Abrir mi gimnasio</a>';
-  else if(!f.e)h+='<b>Próximamente</b><span class="small">Tu gimnasio va a estar en Fuerza de Calidad. Todavía no hace falta que hagas nada: el profe te avisa cuando puedas activar tu cuenta.</span>';
-  else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(f.e?'elegí tu nombre, ':'')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
-    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+fdcInv(f.t,f.e)+'" target="_blank" rel="noopener">Activar mi gimnasio</a></div>';
+  else if(!link)h+='<b>Falta tu invitación</b><span class="small">Avisale al profe para que te mande una nueva.</span>';
+  else h+='<b>Activá tu gimnasio (una sola vez)</b><span class="small">Tocá el botón, '+(propia?'':'elegí tu nombre, ')+'creá tu cuenta con tu mail y una contraseña, y listo. Después entrás siempre desde «Abrir mi gimnasio».</span>'+
+    '<div class="row"><a class="b pri" style="text-decoration:none" href="'+link+'" target="_blank" rel="noopener">Activar mi gimnasio</a></div>';
   return h+'<span class="small muted">Al terminar el gimnasio cargá también el RPE acá abajo, como siempre, para que sume a tu carga.</span></div>';
 }
 function upAthGym(){var g=$("#ath-gym");if(g)g.innerHTML=gAthInner();}
